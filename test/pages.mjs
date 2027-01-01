@@ -24,6 +24,13 @@ function get(key) {
   return elements.get(key)
 }
 globalThis.document = {querySelector: get, querySelectorAll: () => [], createElement: element}
+const storage = new Map()
+const saved = () => storage.get("ipset.lastQuery.v1")
+Object.defineProperty(globalThis, "localStorage", {configurable:true, value:{
+  getItem: key => storage.get(key) ?? null,
+  setItem: (key, value) => storage.set(key, value),
+  removeItem: key => storage.delete(key)
+}})
 let copied
 Object.defineProperty(navigator, "clipboard", {value:{writeText: async text => { copied = text }}})
 const files = [], requests = [], visitors = []
@@ -75,6 +82,7 @@ assert.equal(get("#ip").value, "10.0.1.3")
 assert.equal(get("#lookup").disabled, false)
 assert.equal(JSON.parse(get("#json").textContent).provider, "aws")
 assert.equal(get("#result-title").textContent, "我的公网 IP")
+assert.equal(storage.size, 0)
 get("#clear").onclick()
 assert.equal(get("#lookup").disabled, true)
 assert.deepEqual(files, ["./manifest.json"])
@@ -127,6 +135,8 @@ await Promise.all([superseded, waiting])
 assert.equal(get("#result").inert, false)
 assert.equal(get("#message").textContent, "")
 assert.deepEqual(rows().map(r => r[0]), ["10.0.1.4"])
+const successful = saved()
+assert.equal(JSON.parse(successful).text, "10.0.1.4")
 assert.equal(requests.length, 4)
 const fetchFiles = globalThis.fetch
 globalThis.fetch = async () => { throw new Error("offline") }
@@ -134,9 +144,13 @@ get("textarea").value = "2001:db8:1::1"
 await submit()
 assert.equal(get("#result").inert, false)
 assert.match(get("#message").textContent, /查询失败/)
+assert.equal(saved(), successful)
 assert.equal(get("#result-title").textContent, "上次结果")
 assert.deepEqual(rows().map(r => r[0]), ["10.0.1.4"])
 globalThis.fetch = fetchFiles
+get("textarea").value = "bad, invalid"
+await submit()
+assert.equal(saved(), successful)
 get("textarea").value = "10.0.1.4\n2001:db8:1::1，127.0.0.1 invalid"
 await submit()
 assert.equal(requests[4].url, endpoint + "?ip=2001%3Adb8%3A1%3A%3A1")
@@ -152,6 +166,7 @@ assert.equal(get("#result").hidden, true)
 assert.equal(get("#curl").textContent, "")
 assert.equal(get("#json").textContent, "")
 assert.equal(get("#copy-json").onclick, null)
+assert.equal(storage.size, 0)
 
 // The CN registration spans only .32 through .191 inside a larger BGP route.
 const ips = [31,32,33,48,64,96,128,144,160,168,176,180,191,192].map(i => "203.0.113." + i)
@@ -250,6 +265,7 @@ for (const type of ["key","string","literal","number"]) {
 // and then erased it, even if a fetch implementation ignores cancellation.
 get("#single").onclick()
 get("#clear").onclick()
+storage.set("ipset.lastQuery.v1", "{")
 let finish
 globalThis.fetch = (path, options) => String(path) === endpoint
   ? new Promise(resolve => { finish = resolve }) : network(path, options)
@@ -263,4 +279,10 @@ await new Promise(resolve => setImmediate(resolve))
 assert.equal(get("#ip").value, "")
 assert.equal(get("#lookup").disabled, true)
 assert.equal(get("#result").hidden, true)
+assert.equal(storage.size, 0)
+Object.defineProperty(globalThis, "localStorage", {get() { throw new Error("blocked") }})
+get("#ip").value = "10.0.1.3"
+await submit()
+assert.equal(rows()[0][0], "10.0.1.3")
+get("#clear").onclick()
 console.log("Pages visitor, cold/warm, offline, cancellation and batch tests passed")

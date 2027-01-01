@@ -33,7 +33,7 @@ async function request(url, signal, body) {
   return response.json()
 }
 
-function validResult(row) {
+export function validResult(row) {
   return row && /^[A-Z]{2}$/.test(row.country) && !("name" in row) &&
     (!row.provider || row[row.provider])
 }

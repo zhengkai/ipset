@@ -1,4 +1,5 @@
-import {query, visitor} from "./query.mjs"
+import {parseIP} from "./ip.mjs"
+import {query, visitor, validResult} from "./query.mjs"
 import {clearPreview, copyButton, copyLabel, showPreview} from "./preview.mjs"
 
 const $ = selector => document.querySelector(selector)
@@ -6,6 +7,7 @@ const input = $("#ip"), area = $("textarea")
 const placeholder = input.placeholder
 const result = $("#result"), message = $("#message")
 const names = new Intl.DisplayNames(["en"], {type:"region"})
+const lastQuery = "ipset.lastQuery.v1"
 let active
 let field = input, revision = 0
 
@@ -46,19 +48,55 @@ function cancelQuery() {
   copyLabel($("#copy"), "复制结果")
 }
 
-function mode(batch) {
+function mode(batch, focus = true) {
   field = batch ? area : input
   cancelQuery()
   input.hidden = batch
   area.hidden = !batch
   $("#single").setAttribute("aria-pressed", !batch)
   $("#batch").setAttribute("aria-pressed", batch)
-  field.focus()
+  if (focus) field.focus()
+}
+
+function forgetQuery() {
+  try {
+    localStorage.removeItem(lastQuery)
+  } catch {
+    // Storage may be disabled.
+  }
+}
+
+function addressesFor(text, batch) {
+  return batch ? text.split(/[\s,，]+/).filter(Boolean) : [text.trim()]
+}
+
+// Restore the displayed snapshot without sending a saved list over the network.
+function restoreQuery() {
+  try {
+    const saved = localStorage.getItem(lastQuery)
+    if (!saved) return false
+    const {batch, text, answers} = JSON.parse(saved)
+    if (typeof batch !== "boolean" || typeof text !== "string" || !Array.isArray(answers)) return false
+    const addresses = addressesFor(text, batch)
+    if (addresses.length > 1000 || addresses.length !== answers.length || !answers.some(Boolean) ||
+        !answers.every((row, i) => parseIP(addresses[i])
+          ? validResult(row) && row.ip === addresses[i] : row === null)) return false
+    mode(batch, false)
+    field.value = text
+    updateButton()
+    render(addresses, answers, "上次结果")
+    return true
+  } catch {
+    // A corrupt record or blocked storage must not prevent a new query.
+    forgetQuery()
+    return false
+  }
 }
 
 $("#single").onclick = () => mode(false)
 $("#batch").onclick = () => mode(true)
 $("#clear").onclick = () => {
+  forgetQuery()
   field.value = ""
   cancelQuery()
   result.hidden = true
@@ -80,13 +118,14 @@ $("form").onsubmit = async event => {
   event.preventDefault()
   cancelQuery()
   const id = revision
-  const text = field.value.trim()
-  if (!text) {
+  const text = field.value
+  if (!text.trim()) {
     message.textContent = "请先输入 IP 地址"
     field.focus()
     return
   }
-  const addresses = field === area ? text.split(/[\s,，]+/).filter(Boolean) : [text]
+  const batch = field === area
+  const addresses = addressesFor(text, batch)
   if (!addresses.length || addresses.length > 1000) {
     message.textContent = "每次请输入 1 至 1,000 个地址"
     return
@@ -103,7 +142,15 @@ $("form").onsubmit = async event => {
     }
     return
   }
-  if (id === revision) render(addresses, answers, "查询结果")
+  if (id !== revision) return
+  render(addresses, answers, "查询结果")
+  if (answers.some(Boolean)) {
+    try {
+      localStorage.setItem(lastQuery, JSON.stringify({batch, text, answers}))
+    } catch {
+      // Queries still work if storage is unavailable or full.
+    }
+  }
 }
 
 function render(addresses, answers, title) {
@@ -156,8 +203,10 @@ async function showVisitor() {
   render([row.ip], [row], "我的公网 IP")
 }
 
-updateButton()
-showVisitor()
+if (!restoreQuery()) {
+  updateButton()
+  showVisitor()
+}
 
 fetch("./manifest.json").then(r => r.json()).then(data => {
   if (data.legacy) $("#providers").hidden = true

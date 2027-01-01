@@ -64,6 +64,7 @@ data 目录，只保留最后结果，1 个 commit
 - Pages 再次查询时保留上次结果、curl 和 JSON 的高度，加载中淡化结果并叠加提示，等新查询完成再替换，避免内容闪烁和页面跳动。
 - 中国运营商和科研网使用 plugins/ris/china.go 中逐项核对过 APNIC 登记的 ASN。路由匹配结果与已消除冲突的 CN 登记区间取交集，写入独立的 isp 字段，与 provider 共存。TXT 文件名使用 isp.id。不能从路由来源推断实际位置或终端套餐。
 - Pages 面向普通访客，文案简短说明查询、隐私和下载用途。部署平台、加载机制和数据处理细节留在 README，查询页保留 API 示例和官方来源链接。
-- Pages 打开时默认请求一次无参数 API，展示访客公网 IP，直接使用返回的归属信息。自动展示不加载本地索引，手动输入或切换模式后不能回填迟到的结果。单查和批量输入为空或全空白时禁用并灰显查询按钮。
+- Pages 使用 localStorage 只保留最后一次成功的手动查询。打开页面先恢复模式、输入和结果，不自动重新发送这些 IP。清空时删除记录，失败、取消、全部无效的输入不覆盖记录。
+- 没有可恢复的查询时，请求一次无参数 API 展示访客公网 IP，直接使用返回的归属信息。自动展示不加载本地索引，手动输入或切换模式后不能回填迟到的结果。单查和批量输入为空或全空白时禁用并灰显查询按钮。
 - Pages 操作图标从 Tabler Icons 官方仓库选取 SVG，沿用 web/icons.svg 中的本地 symbol 和许可信息，图标跟随文字颜色。Worker 的 /web 和 /web/ 固定跳转到 https://zhengkai.github.io/ipset/ 。
 - 全球 ASN 由 RIPE RIS 路由和 RIPE NCC 的 asn.txt 离线生成，Pages 和 Worker 共用 asn4.bin、asn6.bin。单一来源用顶层 asn 对象返回 number、name，多个用 asns 数组，未命中则省略。保留原有 isp 和厂商详情中的数字编号。

@@ -34,6 +34,22 @@ async function submit(field, value) {
   check(!get("#result").hidden && !get("#message").textContent, get("#message").textContent)
   return [...page.querySelectorAll("tbody tr")].map(row => [...row.cells].map(c => c.textContent))
 }
+async function checkReopen(field) {
+  const reopened = document.createElement("iframe")
+  reopened.src = "./index.html"
+  const ready = new Promise(resolve => { reopened.onload = resolve })
+  document.body.append(reopened)
+  await ready
+  const find = selector => reopened.contentDocument.querySelector(selector)
+  check(!find(field).hidden && find(field).value === get(field).value, "Lost query input or mode")
+  check(!find("#lookup").disabled && find("#result-title").textContent === "上次结果", "Missing saved result")
+  for (const selector of ["tbody", "#curl", "#json"]) {
+    check(find(selector).textContent === get(selector).textContent, "Lost " + selector)
+  }
+  const requests = reopened.contentWindow.performance.getEntriesByType("resource")
+  check(!requests.some(r => /visitor\.json|\.bin/.test(r.name)), "Restoring sent a new query")
+  reopened.remove()
+}
 try {
   const button = get("#lookup")
   while (get("#result").hidden) await new Promise(resolve => setTimeout(resolve, 20))
@@ -59,6 +75,7 @@ try {
   check(get("#curl").textContent.includes("?ip=192.0.2.1"), "Incorrect GET command")
   check(get("#json .json-key") && get("#json .json-string"), "JSON highlighting missing")
   check(JSON.parse(get("#json").textContent).provider === "microsoft", "Incorrect single JSON")
+  await checkReopen("#ip")
   const result = get("#result")
   for (const width of [375, 1280]) {
     frame.width = width
@@ -87,6 +104,7 @@ try {
   check(!get("#curl").textContent.includes("invalid"), "Invalid input in command")
   check(JSON.parse(get("#json").textContent).results.length === 5, "Incorrect batch JSON")
   check(get("#json .json-number") && get("#json .json-literal"), "Missing JSON token types")
+  await checkReopen("textarea")
   check(sent === 2, "Expected one remote attempt per cold address family")
   const downloads = [...page.querySelectorAll("#providers a[download]")]
   check(downloads.length === 16, "Expected fifteen files and one ZIP")
@@ -128,6 +146,7 @@ try {
   }
   get("#clear").click()
   check(get("#result").hidden, "Clear did not hide results")
+  check(win.localStorage.getItem("ipset.lastQuery.v1") === null, "Clear left the last query saved")
   check(button.disabled, "Batch clear left button active")
   document.querySelector("output").textContent = "Passed"
 } catch (err) {
