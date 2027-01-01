@@ -5,7 +5,7 @@
 ## 1. 首次生成数据
 
 - [ ] 在 GitHub 确认默认分支是 master，允许 Actions 运行。Refresh 需要 contents: write。若有分支规则，确保工作流可以创建和重写 raw、data，保留 master 的保护措施。
-- [ ] 网站首次推送或每日定时更新会自动生成数据。查看 [Refresh](https://github.com/zhengkai/ipset/actions/workflows/refresh.yml) 的运行结果，检查五份原文、[统计清单](https://github.com/zhengkai/ipset/blob/data/manifest.json)、分国文本和 country.mmdb。
+- [x] 2027-01-01 已确认首份正式数据发布。用 raw 五份原文重建的[统计清单](https://github.com/zhengkai/ipset/blob/data/manifest.json)、分国文本、索引和 country.mmdb 与 data 分支逐文件一致。
 
 ## 2. GitHub Pages
 
