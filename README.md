@@ -4,7 +4,7 @@
 
 直接在浏览器中输入 IPv4 或 IPv6，点击「查询」查看登记国家或地区。选择「批量查询」可一次粘贴最多 1,000 个地址，支持换行、逗号或空格分隔，结果可一键复制。无需 GitHub 账号、Fork 仓库或运行工作流。
 
-进入页面只取统计清单。首次有效查询时并行下载对应的 IPv4 或 IPv6 索引和共享的厂商索引。**索引尚未就绪时，页面也会将有效 IP 发给 [Worker](https://ipset.x01.workers.dev/?ip=8.8.8.8)**，优先显示先成功的结果。索引下载完成后，同一页面内该地址族的查询都在本地完成。勾选「仅本地查询」即可全程在浏览器内处理，Worker 不可用时也可以等待本地查询。
+进入页面只取统计清单。首次有效查询时并行下载对应的 IPv4 或 IPv6 索引和共享的厂商索引。**索引尚未就绪时，页面也会将有效 IP 发给 [Worker](https://ipset.9farm.com/?ip=8.8.8.8)**，优先显示先成功的结果。索引下载完成后，同一页面内该地址族的查询都在本地完成。勾选「仅本地查询」即可全程在浏览器内处理，Worker 不可用时也可以等待本地查询。
 
 登记地可能与实际使用地不同，尤其是跨国运营商、云服务和 Anycast 地址。详见 [RIR 统计格式](https://www.apnic.net/about-apnic/corporate-documents/documents/resource-guidelines/rir-statistics-exchange-format/)。
 
@@ -26,10 +26,10 @@
 
 ## Worker API
 
-[在线示例](https://ipset.x01.workers.dev/?ip=8.8.8.8)
+[在线示例](https://ipset.9farm.com/?ip=8.8.8.8)
 
 ```bash
-base=https://ipset.x01.workers.dev
+base=https://ipset.9farm.com
 curl "$base/?ip=8.8.8.8"
 curl "$base/?ip=2001:4860:4860::8888&format=text"
 curl "$base/"
@@ -108,8 +108,14 @@ IPv4 键为 4 字节。IPv6 区间全部对齐到 /64 时只存高 8 字节，�
 
 ## 维护与自动更新
 
-网页源码在 master 的 `web/`，完整静态站点发布到 [pages 分支](https://github.com/zhengkai/ipset/tree/pages) 根目录。网站改动推送至 master 后自动复用 data 的三份索引和清单。编译器或插件变更触发全量重建。自行部署时，可修改或移除 `web/index.html` 表单的 `data-worker` 属性。未完成的验收和迁移事项见[维护者清单](TODO.md)。
+网页源码在 master 的 `web/`，完整静态站点发布到 [pages 分支](https://github.com/zhengkai/ipset/tree/pages) 根目录。自行部署时，可修改或移除 `web/index.html` 表单的 `data-worker` 属性。未完成的验收和迁移事项见[维护者清单](TODO.md)。
 
 启用 GitHub Pages 时选择 pages 分支根目录。部署 Worker 需要仓库 Secrets `CLOUDFLARE_ACCOUNT_ID`、`CLOUDFLARE_API_TOKEN` 及变量 `ENABLE_WORKER=true`。
 
 master 上的 [Refresh 工作流](.github/workflows/refresh.yml) 每天 UTC 00:16（北京时间 08:16）计划运行，也支持手动触发。下载、编译或测试失败时不会推送数据。定时更新对 raw、data、pages 使用原子推送和远端版本校验。raw 保留最近 10 个有变化的快照，data 和 pages 各保留一个根提交。请勿在这三个分支保存手工修改。
+
+仅改网站或 Worker 时复用 data。仅改编译器时用已发布的 raw 重新编译。定时刷新、手动刷新或下载来源和插件变更时重新抓取。三份查询索引逐字节一致时，保留 `manifest.updated` 和 MMDB 的 `build_epoch`，它们表示查询索引的更新时间。
+
+- Pages 仅在网站文件、索引或清单变化时构建。
+- Worker 仅在三份索引、`worker/`、`wrangler.toml` 或共享的 `web/ip.mjs` 变化时部署。
+- 只更新 raw、分国文本或 MMDB 时，两项部署都跳过。部署失败或首次启用服务时，可在手动运行 Refresh 时勾选 `redeploy`，强制重新部署已启用的服务。

@@ -59,3 +59,4 @@ data 目录，只保留最后结果，1 个 commit
 - 网络厂商冲突仍阻止发布。OpenAI 公布的请求出口可以与网络厂商重叠，保留 provider 和网络详情，另加 openai。由同组路由数据推断的厂商共用 plugins/ris。
 - TODO.md 只留未完成的验收和操作，完成后移除。已验证事实和变更原因写入 think。
 - country.mmdb 每条记录只保存 country.iso_code。网页按需用浏览器的 Intl.DisplayNames 显示英文名称。Go 构建目前只依赖标准库。
+- Refresh 按实际内容变化部署。三份索引相同时沿用上次的索引时间。Pages 看完整网站文件，Worker 看索引、服务代码、配置和共享查询模块。手动勾选 redeploy 可以重试已启用的服务。

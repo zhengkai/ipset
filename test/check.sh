@@ -22,7 +22,14 @@ $name||ipv4|10.0.$i.13|1|20261231|reserved
 $name|US|ipv6|2001:db8:$i::|48|20261231|allocated|ext
 RAW
 done
-go run ./cmd/ipset -raw "$stage/raw" -out "$stage/data"
+go run ./cmd/ipset -raw "$stage/raw" -out "$stage/data" -epoch 1700000000
+# Unchanged queries must not advance the manifest or MMDB clock.
+go run ./cmd/ipset -raw "$stage/raw" -out "$stage/same" -previous "$stage/data" -epoch 1800000000
+diff -qr "$stage/data" "$stage/same"
+# Change a provider label without changing prefix counts or the file size.
+sed -i 's/us-east-1/us-west-1/g' "$stage/raw/aws/ip-ranges.json"
+go run ./cmd/ipset -raw "$stage/raw" -out "$stage/changed" -previous "$stage/data" -epoch 1800000000
+jq -e '.updated == (1800000000 | todateiso8601)' "$stage/changed/manifest.json" >/dev/null
 IPSET_DATA="$stage/data" node --test test/*.test.mjs
 node test/pages.mjs "$stage/data"
 node --check worker/index.mjs

@@ -28,6 +28,7 @@ const {handler} = await import("../worker/api.mjs")
 const worker = handler(openIndex(buffer("ipv4.bin"),4), openIndex(buffer("ipv6.bin"),6),
   openProviders(buffer("provider.bin")))
 const endpoint = html.match(/data-worker="([^"]+)"/)[1]
+assert.equal(endpoint, "https://ipset.9farm.com/")
 get("form").dataset = {worker:endpoint}
 let release
 const slow = new Promise(resolve => { release = resolve })

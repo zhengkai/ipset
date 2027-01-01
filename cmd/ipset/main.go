@@ -84,7 +84,37 @@ func writeFamily(dir, family string, input []span, db *mmdb) (stats, error) {
 	return s, os.WriteFile(path+".bin", index.Bytes(), 0644)
 }
 
-func build(raw, old, dir string, epoch int64) error {
+// Both the manifest and MMDB carry the snapshot time. Reuse it when the
+// published lookup tables match, even if the raw files have new timestamps.
+func snapshotTime(previous, dir string, epoch int64) (int64, error) {
+	if previous == "" {
+		return epoch, nil
+	}
+	for _, name := range []string{"ipv4.bin", "ipv6.bin", "provider.bin"} {
+		before, err := os.ReadFile(filepath.Join(previous, name))
+		if err != nil {
+			return 0, err
+		}
+		after, err := os.ReadFile(filepath.Join(dir, name))
+		if err != nil {
+			return 0, err
+		}
+		if !bytes.Equal(before, after) {
+			return epoch, nil
+		}
+	}
+	data, err := os.ReadFile(filepath.Join(previous, "manifest.json"))
+	if err != nil {
+		return 0, err
+	}
+	var snapshot struct{ Updated time.Time }
+	if err := json.Unmarshal(data, &snapshot); err != nil || snapshot.Updated.IsZero() {
+		return 0, fmt.Errorf("invalid previous snapshot time in %s", previous)
+	}
+	return snapshot.Updated.Unix(), nil
+}
+
+func build(raw, old, dir, previous string, epoch int64) error {
 	var input []span
 	if old != "" {
 		records, err := legacy(old)
@@ -108,7 +138,7 @@ func build(raw, old, dir string, epoch int64) error {
 		return err
 	}
 	db := newMMDB()
-	manifest := map[string]any{"updated": time.Unix(epoch, 0).UTC(), "legacy": old != ""}
+	manifest := map[string]any{"legacy": old != ""}
 	enabled := plugins.Providers
 	if old != "" {
 		enabled = nil
@@ -133,6 +163,11 @@ func build(raw, old, dir string, epoch int64) error {
 		}
 		manifest[v] = s
 	}
+	epoch, err = snapshotTime(previous, dir, epoch)
+	if err != nil {
+		return err
+	}
+	manifest["updated"] = time.Unix(epoch, 0).UTC()
 	if err := db.write(filepath.Join(dir, "country.mmdb"), epoch); err != nil {
 		return err
 	}
@@ -148,9 +183,10 @@ func main() {
 	raw := flag.String("raw", "build/raw", "directory with RIR and provider snapshots")
 	old := flag.String("legacy", "", "local benchmark only: old dist directory")
 	out := flag.String("out", "build/data", "new directory for generated files")
+	previous := flag.String("previous", "", "published indexes and manifest for snapshot time reuse")
 	epoch := flag.Int64("epoch", time.Now().Unix(), "build time in Unix seconds")
 	flag.Parse()
-	if err := build(*raw, *old, *out, *epoch); err != nil {
+	if err := build(*raw, *old, *out, *previous, *epoch); err != nil {
 		log.Fatal(err)
 	}
 }

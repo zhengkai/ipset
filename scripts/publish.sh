@@ -35,6 +35,8 @@ stamp=$(date -u +'%F %T UTC')
 git ls-remote --heads origin refs/heads/raw refs/heads/data refs/heads/pages >"$work/refs"
 args=()
 refs=()
+indexes_changed=false
+pages_changed=false
 
 # Reparent the nine newest snapshots when pruning; preserve dates and messages.
 raw_parent() {
@@ -65,10 +67,17 @@ for branch in "${branches[@]}"; do
   git read-tree --empty
   git --work-tree="$PWD/build/$branch" add --force --all -- .
   tree=$(git write-tree)
-  if [[ -n "$old" && "$tree" == "$(git rev-parse "$old^{tree}")" ]] &&
-     [[ $branch == raw || -z $(git show -s --format=%P "$old") ]]; then
-    echo "$branch unchanged"
-    continue
+  if [[ -n "$old" && "$tree" == "$(git rev-parse "$old^{tree}")" ]]; then
+    if [[ $branch == raw || -z $(git show -s --format=%P "$old") ]]; then
+      echo "$branch unchanged"
+      continue
+    fi
+  elif [[ $branch == pages ]]; then
+    pages_changed=true
+  elif [[ $branch == data ]]; then
+    if [[ -z "$old" ]] || ! git diff --quiet "$old" "$tree" -- ipv4.bin ipv6.bin provider.bin; then
+      indexes_changed=true
+    fi
   fi
   parents=()
   if [[ $branch == raw && -n "$old" ]]; then
@@ -81,4 +90,8 @@ for branch in "${branches[@]}"; do
 done
 if ((${#refs[@]})); then
   git push --atomic "${args[@]}" origin "${refs[@]}"
+fi
+echo "Changed: indexes=$indexes_changed pages=$pages_changed"
+if [[ -n ${GITHUB_OUTPUT:-} ]]; then
+  printf 'indexes=%s\npages=%s\n' "$indexes_changed" "$pages_changed" >>"$GITHUB_OUTPUT"
 fi

@@ -3,6 +3,11 @@ on:
   schedule:
     - cron: '16 0 * * *'
   workflow_dispatch:
+    inputs:
+      redeploy:
+        description: Deploy enabled services even if their inputs are unchanged
+        type: boolean
+        default: false
   push:
     branches: [master]
     paths:
@@ -32,21 +37,26 @@ jobs:
     permissions:
       contents: write
     outputs:
-      updated: ${{ steps.publish.outcome == 'success' || steps.data.outputs.worker == 'true' }}
+      pages: ${{ steps.publish.outputs.pages }}
+      worker: ${{ steps.publish.outputs.indexes == 'true' || steps.data.outputs.worker == 'true' }}
     steps:
       - uses: actions/checkout@v6
         with:
           ref: master
           fetch-depth: 0
-      - name: Reuse published data for website changes
+      - name: Select published inputs for code changes
         id: data
         if: github.event_name == 'push'
         env:
           BEFORE: ${{ github.event.before }}
         run: |
-          if git cat-file -e refs/remotes/origin/data:provider.bin &&
-             git diff --quiet "$BEFORE" HEAD -- cmd internal plugins scripts/download.sh scripts/build.sh; then
-            echo "reuse=true" >> "$GITHUB_OUTPUT"
+          if git cat-file -e refs/remotes/origin/data:provider.bin 2>/dev/null &&
+             git diff --quiet "$BEFORE" HEAD -- cmd/providers internal plugins scripts/download.sh; then
+            if git diff --quiet "$BEFORE" HEAD -- cmd/ipset scripts/build.sh; then
+              echo "reuse=true" >> "$GITHUB_OUTPUT"
+            elif git show-ref --verify --quiet refs/remotes/origin/raw; then
+              echo "recompile=true" >> "$GITHUB_OUTPUT"
+            fi
           else
             echo "Rebuilding the country and provider indexes."
           fi
@@ -62,22 +72,40 @@ jobs:
         if: steps.data.outputs.reuse != 'true'
         with:
           node-version: 24
-      - name: Refresh and validate all registries
+      - name: Build and validate the snapshot
         if: steps.data.outputs.reuse != 'true'
+        env:
+          RECOMPILE: ${{ steps.data.outputs.recompile }}
         run: |
           go test ./...
-          scripts/download.sh
-          scripts/build.sh
+          if [[ "$RECOMPILE" == true ]]; then
+            mkdir -p build/raw
+            git archive refs/remotes/origin/raw | tar -x -C build/raw
+          else
+            scripts/download.sh
+          fi
+          previous=()
+          if git cat-file -e refs/remotes/origin/data:provider.bin 2>/dev/null; then
+            mkdir -p build/previous
+            git archive refs/remotes/origin/data ipv4.bin ipv6.bin provider.bin manifest.json | tar -x -C build/previous
+            previous=(-previous build/previous)
+          fi
+          scripts/build.sh "${previous[@]}"
           node --test test/*.test.mjs
-      - run: scripts/publish.sh
+      - name: Publish changed snapshots
         id: publish
-        if: steps.data.outputs.reuse != 'true'
-      - run: scripts/publish.sh --pages-only
-        if: steps.data.outputs.reuse == 'true'
+        env:
+          REUSE: ${{ steps.data.outputs.reuse }}
+        run: |
+          if [[ "$REUSE" == true ]]; then
+            scripts/publish.sh --pages-only
+          else
+            scripts/publish.sh
+          fi
 
   site:
     needs: refresh
-    if: vars.ENABLE_PAGES != 'false'
+    if: vars.ENABLE_PAGES != 'false' && (needs.refresh.outputs.pages == 'true' || inputs.redeploy == true)
     runs-on: ubuntu-latest
     permissions:
       pages: write
@@ -129,7 +157,7 @@ jobs:
 
   worker:
     needs: refresh
-    if: vars.ENABLE_WORKER == 'true' && needs.refresh.outputs.updated == 'true'
+    if: vars.ENABLE_WORKER == 'true' && (needs.refresh.outputs.worker == 'true' || inputs.redeploy == true)
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v6
