@@ -57,6 +57,7 @@ jobs:
         if: steps.data.outputs.reuse != 'true'
         with:
           go-version-file: go.mod
+          cache-dependency-path: go.mod
       - uses: actions/setup-node@v6
         if: steps.data.outputs.reuse != 'true'
         with:

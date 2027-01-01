@@ -6,9 +6,6 @@ import (
 	"fmt"
 	"net/netip"
 	"os"
-
-	"golang.org/x/text/language"
-	"golang.org/x/text/language/display"
 )
 
 // Country-only subset of https://maxmind.github.io/MaxMind-DB/.
@@ -24,12 +21,7 @@ func newMMDB() *mmdb { return &mmdb{nodes: make([][2]int32, 1), offsets: map[str
 func (db *mmdb) insert(p netip.Prefix, cc string) {
 	if _, ok := db.offsets[cc]; !ok {
 		db.offsets[cc] = -int32(16 + db.data.Len())
-		region, _ := language.ParseRegion(cc)
-		writeMap(&db.data,
-			"country", fields{
-				"iso_code", cc,
-				"names", fields{"en", display.English.Regions().Name(region), "zh", display.SimplifiedChinese.Regions().Name(region)},
-			})
+		writeMap(&db.data, "country", fields{"iso_code", cc})
 	}
 	b := p.Addr().As16()
 	depth := p.Bits()
@@ -115,6 +107,6 @@ func (db *mmdb) write(path string, epoch int64) error {
 	writeMap(&b, "binary_format_major_version", uint16(2), "binary_format_minor_version", uint16(0),
 		"build_epoch", uint64(epoch), "database_type", "Soulogic-IP2Country",
 		"description", fields{"en", "IPSet RIR country data"}, "ip_version", uint16(6),
-		"languages", []string{"en", "zh"}, "node_count", uint32(n), "record_size", uint16(24))
+		"languages", []string{}, "node_count", uint32(n), "record_size", uint16(24))
 	return os.WriteFile(path, b.Bytes(), 0644)
 }

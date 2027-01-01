@@ -15,7 +15,7 @@
 | 文件 | 内容 |
 | --- | --- |
 | [ipv4/cn.txt](https://raw.githubusercontent.com/zhengkai/ipset/data/ipv4/cn.txt)、[ipv6/cn.txt](https://raw.githubusercontent.com/zhengkai/ipset/data/ipv6/cn.txt) | 国家和地区代码小写，每行一个 CIDR，按地址升序 |
-| [country.mmdb](https://raw.githubusercontent.com/zhengkai/ipset/data/country.mmdb) | MaxMind DB 格式，保留原项目的 country.iso_code、country.names.zh 和 country.names.en |
+| [country.mmdb](https://raw.githubusercontent.com/zhengkai/ipset/data/country.mmdb) | MaxMind DB 格式，每条记录仅含 `country.iso_code`，例如 `{"country":{"iso_code":"US"}}` |
 | [ipv4.bin](https://raw.githubusercontent.com/zhengkai/ipset/data/ipv4.bin)、[ipv6.bin](https://raw.githubusercontent.com/zhengkai/ipset/data/ipv6.bin) | 无需解压或反序列化的查询索引 |
 | [provider.bin](https://raw.githubusercontent.com/zhengkai/ipset/data/provider.bin) | 厂商、公开请求出口和部分路由来源的双栈索引 |
 | [manifest.json](https://raw.githubusercontent.com/zhengkai/ipset/data/manifest.json) | UTC 构建时间、连续地址段数、CIDR 数、冲突区间数和索引大小 |
@@ -84,7 +84,7 @@ curl "$base/" -H 'Content-Type: application/json' -d '{"ips":["8.8.8.8","18.192.
 
 ## 构建与验证
 
-需要 Go 1.27、Bash、gzip、curl、Git、jq、Node.js 24+ 和 ShellCheck。Go 使用 golang.org/x/text 提供 MMDB 中的中英文名称。Worker 和 Pages 没有第三方运行时依赖。GitHub Actions 和装有 google-chrome 的本地环境还会检查桌面与窄屏布局。
+需要 Go 1.27、Bash、gzip、curl、Git、jq、Node.js 24+ 和 ShellCheck。Go 程序只使用标准库。Worker 和 Pages 没有第三方运行时依赖。GitHub Actions 和装有 google-chrome 的本地环境还会检查桌面与窄屏布局。
 
 ```bash
 test/check.sh                  # 合成快照、查询测试及本地 Git 发布演练

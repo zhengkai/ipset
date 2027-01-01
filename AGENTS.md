@@ -57,3 +57,4 @@ data 目录，只保留最后结果，1 个 commit
 - 厂商归属只用可核实的权威数据。优先用厂商官方文件。路由信息仅用 RIPE NCC 的 RISwhois 原始快照和经 ARIN、APNIC 核实的 ASN，标明来源，不能推断具体产品。拒绝来源不明的第三方 IP 列表。
 - 网络厂商冲突仍阻止发布。OpenAI 公布的请求出口可以与网络厂商重叠，保留 provider 和网络详情，另加 openai。由同组路由数据推断的厂商共用 plugins/ris。
 - TODO.md 只留未完成的验收和操作，完成后移除。已验证事实和变更原因写入 think。
+- country.mmdb 每条记录只保存 country.iso_code。网页按需用浏览器的 Intl.DisplayNames 显示英文名称。Go 构建目前只依赖标准库。

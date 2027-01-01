@@ -110,8 +110,13 @@ func TestMMDB(t *testing.T) {
 		t.Fatal(err)
 	}
 	n := len(db.nodes)
-	if !bytes.Equal(raw[n*6:n*6+16], make([]byte, 16)) || !bytes.Contains(raw, []byte("\xab\xcd\xefMaxMind.com")) {
+	records, metadata, ok := bytes.Cut(raw[n*6+16:], []byte("\xab\xcd\xefMaxMind.com"))
+	if !bytes.Equal(raw[n*6:n*6+16], make([]byte, 16)) || !ok {
 		t.Fatal("invalid MMDB structure")
+	}
+	const record = "\xe1\x47country\xe1\x48iso_code\x42"
+	if string(records) != record+"US"+record+"CN" || !bytes.Contains(metadata, []byte("\x49languages\x00\x04")) {
+		t.Fatal("expected only country.iso_code and an empty language list")
 	}
 	for ip, want := range map[string]string{"::808:808": "US", "::808:900": "", "2001:db8:abcd::1": "CN", "2001:db9::": ""} {
 		addr := netip.MustParseAddr(ip).As16()
@@ -124,8 +129,8 @@ func TestMMDB(t *testing.T) {
 		if want == "" && node == n {
 			continue
 		}
-		prefix := []byte("\xe1\x47country\xe2\x48iso_code\x42" + want)
-		if want == "" || node <= n || !bytes.HasPrefix(raw[n*6+node-n:], prefix) {
+		offset := node - n - 16
+		if want == "" || offset < 0 || offset >= len(records) || !bytes.HasPrefix(records[offset:], []byte(record+want)) {
 			t.Errorf("unexpected MMDB record for %s", ip)
 		}
 	}
