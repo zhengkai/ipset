@@ -13,6 +13,7 @@ on:
     paths:
       - 'web/**'
       - 'worker/**'
+      - 'data/README.md'
       - 'wrangler.toml'
       - 'plugins/**'
       - 'internal/**'
@@ -54,7 +55,7 @@ jobs:
              git diff --quiet "$BEFORE" HEAD -- cmd/providers internal plugins scripts/download.sh; then
             if git cat-file -e refs/remotes/origin/data:bin/asn6.bin 2>/dev/null &&
                git cat-file -e refs/remotes/origin/data:providers/ipset-providers.zip 2>/dev/null &&
-               git diff --quiet "$BEFORE" HEAD -- cmd/ipset scripts/build.sh; then
+               git diff --quiet "$BEFORE" HEAD -- cmd/ipset scripts/build.sh data/README.md; then
               echo "reuse=true" >> "$GITHUB_OUTPUT"
             elif git show-ref --verify --quiet refs/remotes/origin/raw; then
               echo "recompile=true" >> "$GITHUB_OUTPUT"

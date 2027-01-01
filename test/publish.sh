@@ -6,7 +6,7 @@ git init --quiet --bare "$dir/origin"
 git init --quiet -b master "$dir/repo"
 mkdir "$dir/repo/scripts"
 cp scripts/{pages,publish}.sh "$dir/repo/scripts/"
-cp -R web "$dir/repo/"
+cp -R web data "$dir/repo/"
 cd "$dir/repo"
 git remote add origin "$dir/origin"
 export GITHUB_OUTPUT="$dir/outputs"
@@ -24,6 +24,7 @@ git -c user.name=test -c user.email=test@example.com commit -qm 'chore: 初始�
 git push -q origin HEAD:refs/heads/data
 git clone -q --single-branch -b data "$dir/origin" "$dir/reader"
 mkdir -p build/{raw,data/providers,data/bin}
+cp data/README.md build/data/
 for f in build/raw/{apnic,afrinic,arin,lacnic,ripencc}.txt build/data/country.mmdb \
   build/data/bin/{ipv4,ipv6,provider,asn4,asn6}.bin build/data/{ipv4,ipv6,provider,asn4,asn6}.json \
   build/data/providers/{aws,google,cloudflare,microsoft,openai,netflix,alibaba,tencent}.txt \
@@ -59,7 +60,8 @@ check_publish false false
 [[ $(git rev-list --count origin/pages) == 1 ]]
 git cat-file -e origin/pages:.nojekyll
 git show origin/pages:index.html | cmp web/index.html -
-for file in obsolete country.mmdb source bin {ipv4,ipv6,provider,asn4,asn6}.json; do
+git show origin/data:README.md | cmp data/README.md -
+for file in obsolete country.mmdb README.md source bin {ipv4,ipv6,provider,asn4,asn6}.json; do
   if git cat-file -e "origin/pages:$file" 2>/dev/null; then exit 1; fi
 done
 
@@ -81,7 +83,7 @@ done
 [[ $raw == "$(git rev-parse origin/raw)" && $data == "$(git rev-parse origin/data)" ]]
 [[ $(git rev-list --count origin/raw) == 10 && $(git rev-list --count origin/data) == 2 ]]
 [[ $(git show origin/raw~9:apnic.txt) == 3 && $(git show origin/data:bin/ipv4.bin) == 12 ]]
-[[ $(git ls-tree --name-only origin/data | wc -l) == 9 ]]
+[[ $(git ls-tree --name-only origin/data | wc -l) == 10 ]]
 git archive origin/data ':(glob)**/*.bin' manifest.json | tar -tf - >"$dir/previous"
 for key in ipv4 ipv6 provider asn4 asn6; do
   grep -Fxq "bin/$key.bin" "$dir/previous"
@@ -97,6 +99,11 @@ pages=$(git rev-parse origin/pages)
 echo fresh >build/raw/apnic.txt
 check_publish false false
 [[ $raw != "$(git rev-parse origin/raw)" && $data == "$(git rev-parse origin/data)" ]]
+echo '更新说明' >>build/data/README.md
+check_publish false false
+[[ $(git diff --name-only "$data" origin/data) == README.md ]]
+[[ $(git rev-parse origin/data^) == "$root" && $pages == "$(git rev-parse origin/pages)" ]]
+data=$(git rev-parse origin/data)
 echo changed >build/data/country.mmdb
 check_publish false false
 [[ $data != "$(git rev-parse origin/data)" && $pages == "$(git rev-parse origin/pages)" ]]

@@ -71,3 +71,4 @@ data 目录，只保留最后结果，1 个 commit
 - 全球 ASN 由 RIPE RIS 路由和 RIPE NCC 的 asn.txt 离线生成，Pages 和 Worker 共用 asn4.bin、asn6.bin。单一来源用顶层 asn 对象返回 number、name，多个用 asns 数组，未命中则省略。isp 仅包含 id 和 name，来源在 README 说明。网页从顶层读取运营商 ASN。厂商详情中的数字编号保留。
 - 维护者更新了 data 的提交约定。仅保留一份数据快照，另有固定不变的空根提交，共两个提交。每次发布只替换第二个提交，未变化时不重写。读者可在干净的 data 工作区执行 git pull --rebase。pages 仍只有一个根提交。
 - data 分支五份二进制索引放在 bin/，同名 JSON 数组放在根目录，每项 start、end 均包含在区间内。下载 JSON 只随 data 发布，Worker 从 bin/ 导入索引，Pages 继续在网站根目录提供原有 .bin 路径。仅下载 JSON 变化不触发这两项部署。
+- data 分支根目录的 README.md 源文件在 master 的 data/README.md。修改下载路径或格式时同步更新，构建脚本随快照复制该文件，修改说明时复用已发布的 raw。

@@ -16,7 +16,7 @@ case ${1:-} in
   '')
     branches=(raw data pages)
     data=build/data
-    for file in build/raw/{apnic,afrinic,arin,lacnic,ripencc}.txt build/data/country.mmdb \
+    for file in build/raw/{apnic,afrinic,arin,lacnic,ripencc}.txt build/data/{country.mmdb,README.md} \
       build/data/{ipv4,ipv6,provider,asn4,asn6}.json; do
       test -s "$file"
     done
