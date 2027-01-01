@@ -66,6 +66,22 @@ th:nth-child(3) { width:10% }
 th:last-child { width:36% }
 td:first-child,td:last-child { font-family:var(--mono) }
 td { border-bottom:1px solid var(--line) }
+#api-preview { margin-top:24px }
+#api-heading { margin:0; font-size:16px }
+#api-note { display:block; margin:5px 0 14px }
+#api-pager:not([hidden]) { display:flex; align-items:center; gap:12px; font-size:13px }
+#api-preview button { color:var(--blue); font-size:13px; font-weight:500 }
+#api-preview button:hover { text-decoration:underline }
+#api-preview button:disabled { color:#78879b; cursor:default; text-decoration:none }
+.snippet { border:1px solid var(--line); border-radius:10px; overflow:hidden; margin-top:12px }
+.snippet .row { padding:9px 15px; border-bottom:1px solid var(--line); background:#f5f8fc; font:13px var(--mono) }
+#api-method { color:#146150; font-size:11px; margin-left:4px }
+.snippet pre { margin:0; max-height:22rem; overflow:auto; padding:14px 15px; white-space:pre-wrap; overflow-wrap:anywhere }
+.snippet code { font:13px/1.65 var(--mono) }
+.json-key { color:#174caf }
+.json-string { color:#08654f }
+.json-number { color:#9b4416 }
+.json-literal { color:#8132ad }
 @media (max-width:660px) {
   nav,main { padding:0 16px }
   nav { gap:15px; height:60px; font-size:13px }

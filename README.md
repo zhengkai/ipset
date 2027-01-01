@@ -4,6 +4,8 @@
 
 直接在浏览器中输入 IPv4 或 IPv6，点击「查询」查看登记国家或地区。选择「批量查询」可一次粘贴最多 1,000 个地址，支持换行、逗号或空格分隔，结果可一键复制。无需 GitHub 账号、Fork 仓库或运行工作流。
 
+结果下方提供可复制的 curl 命令和高亮 JSON。单查用 GET，批量用 POST，按输入顺序保留重复项并跳过无效地址。每组最多 100 个地址，可以翻组查看和复制。预览使用当前查询结果，不额外发请求。在终端执行命令会把对应的 IP 发送给 Worker。
+
 进入页面只取统计清单。首次有效查询时并行下载对应的 IPv4 或 IPv6 索引和共享的厂商索引。**索引尚未就绪时，页面也会将有效 IP 发给 [Worker](https://ipset.9farm.com/?ip=8.8.8.8)**，优先显示先成功的结果。索引下载完成后，同一页面内该地址族的查询都在本地完成。勾选「仅本地查询」即可全程在浏览器内处理，Worker 不可用时也可以等待本地查询。
 
 登记地可能与实际使用地不同，尤其是跨国运营商、云服务和 Anycast 地址。详见 [RIR 统计格式](https://www.apnic.net/about-apnic/corporate-documents/documents/resource-guidelines/rir-statistics-exchange-format/)。

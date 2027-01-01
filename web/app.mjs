@@ -1,4 +1,5 @@
 import {query} from "./query.mjs"
+import {clearPreview, showPreview} from "./preview.mjs"
 
 const $ = selector => document.querySelector(selector)
 const input = $("#ip"), area = $("textarea")
@@ -22,6 +23,7 @@ function providerLabel(row) {
 function reset() {
   active?.abort()
   revision++
+  clearPreview()
   result.hidden = true
   message.textContent = ""
   $("#copy").textContent = "复制结果"
@@ -99,6 +101,7 @@ $("form").onsubmit = async event => {
     ? `共 ${rows.length} 个地址 · 已识别 ${rows.length - invalid - unknown} · 未知 ${unknown} · 格式错误 ${invalid}`
     : ""
   result.hidden = false
+  showPreview(answers, field === area, $("form").dataset.worker)
   $("#copy").onclick = async () => {
     try {
       await navigator.clipboard.writeText(rows.map(row => row.join("\t")).join("\n"))

@@ -56,6 +56,31 @@
           <thead><tr><th>IP 地址</th><th>国家 / 地区</th><th>代码</th><th>服务商 / 详情</th></tr></thead>
           <tbody></tbody>
         </table>
+        <section id="api-preview" aria-labelledby="api-heading" hidden>
+          <div class="row">
+            <h3 id="api-heading">API 示例</h3>
+            <div id="api-pager" hidden>
+              <button type="button" id="api-prev">上一组</button>
+              <span id="api-page" aria-live="polite"></span>
+              <button type="button" id="api-next">下一组</button>
+            </div>
+          </div>
+          <small id="api-note"></small>
+          <div class="snippet">
+            <div class="row">
+              <b>curl <span id="api-method"></span></b>
+              <button type="button" id="copy-curl">复制命令</button>
+            </div>
+            <pre tabindex="0" aria-label="curl 命令"><code id="curl"></code></pre>
+          </div>
+          <div class="snippet">
+            <div class="row">
+              <b>JSON</b>
+              <button type="button" id="copy-json">复制 JSON</button>
+            </div>
+            <pre tabindex="0" aria-label="JSON 响应"><code id="json"></code></pre>
+          </div>
+        </section>
       </div>
     </section>
     <section class="info">

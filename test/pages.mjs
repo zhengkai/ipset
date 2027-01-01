@@ -9,7 +9,10 @@ function element() {
     value: "", children: [],
     focus() {},
     setAttribute(key, value) { this[key] = value },
-    replaceChildren() { this.children = [] },
+    replaceChildren(...children) {
+      this.children = children
+      this.textContent = children.map(child => child.textContent ?? child).join("")
+    },
     insertRow() { const row = element(); this.children.push(row); return row },
     insertCell() { return this.insertRow() },
   }
@@ -19,7 +22,9 @@ function get(key) {
   if (!elements.has(key)) elements.set(key, element())
   return elements.get(key)
 }
-globalThis.document = {querySelector: get, querySelectorAll: () => []}
+globalThis.document = {querySelector: get, querySelectorAll: () => [], createElement: element}
+let copied
+Object.defineProperty(navigator, "clipboard", {value:{writeText: async text => { copied = text }}})
 const files = [], requests = []
 const read = path => readFileSync(process.argv[2] + "/" + path)
 const buffer = path => Uint8Array.from(read(path)).buffer
@@ -50,17 +55,29 @@ const submit = () => get("form").onsubmit({preventDefault() {}})
 const rows = () => get("tbody").children.map(row => row.children.map(c => c.textContent))
 get("#ip").value = "bad"
 await submit()
+assert.equal(get("#api-preview").hidden, true)
 assert.equal(requests.length, 0)
 assert.deepEqual(files, ["./manifest.json"])
 get("#ip").value = "10.0.1.3"
 await submit()
 assert.deepEqual(rows(), [["10.0.1.3","China","CN","AWS · us-east-1 · AMAZON, EC2"]])
 assert.equal(requests[0].url, endpoint + "?ip=10.0.1.3")
+assert.equal(get("#curl").textContent, "curl -sS 'https://ipset.9farm.com/?ip=10.0.1.3'")
+assert.deepEqual(JSON.parse(get("#json").textContent), await worker(new Request(requests[0].url)).json())
+await get("#copy-curl").onclick()
+assert.equal(copied, get("#curl").textContent)
+await get("#copy-json").onclick()
+assert.equal(copied, get("#json").textContent)
 assert.deepEqual(files, ["./manifest.json", "./ipv4.bin", "./provider.bin"])
 get("#batch").onclick()
 get("textarea").value = "10.0.1.4 10.0.1.12 10.0.1.16 10.0.1.4 invalid"
 await submit()
 assert.deepEqual(await requests[1].json(), {ips:["10.0.1.4","10.0.1.12","10.0.1.16"]})
+const body = get("#curl").textContent.split(" -d '")[1].slice(0,-1)
+assert.deepEqual(JSON.parse(body), {ips:["10.0.1.4","10.0.1.12","10.0.1.16","10.0.1.4"]})
+assert.deepEqual(JSON.parse(get("#json").textContent),
+  await (await worker(new Request(endpoint, {method:"POST", body}))).json())
+assert.match(get("#api-note").textContent, /已跳过/)
 assert.deepEqual(rows().map(r => r[3]), ["AWS · us-east-1 · AMAZON","Google","Cloudflare · 10.0.1.16/28","AWS · us-east-1 · AMAZON",""])
 get("#local-only").checked = true
 const waiting = submit()
@@ -82,6 +99,9 @@ assert.deepEqual(files, ["./manifest.json", "./ipv4.bin", "./provider.bin", "./i
 get("#clear").onclick()
 assert.equal(get("textarea").value, "")
 assert.equal(get("#result").hidden, true)
+assert.equal(get("#curl").textContent, "")
+assert.equal(get("#json").textContent, "")
+assert.equal(get("#copy-json").onclick, null)
 
 // Fresh tab, large cold batch and a provider boundary at the last IPv6 bit.
 const {query} = await import("../web/query.mjs?fresh")
@@ -122,4 +142,23 @@ get("textarea").value = expanded.join(" ")
 await submit()
 assert.match(rows()[0][3], /Microsoft Azure .* OpenAI .* GPTBot, OAI-SearchBot/)
 assert.match(rows()[5][3], /Alibaba .* AS37963, AS45102 .* RIPE RIS/)
+get("textarea").value = many.join(" ")
+await submit()
+assert.equal(get("#api-page").textContent, "1 / 3")
+assert.equal(JSON.parse(get("#json").textContent).results.length, 100)
+get("#api-next").onclick()
+get("#api-next").onclick()
+assert.equal(get("#api-next").disabled, true)
+assert.deepEqual(JSON.parse(get("#json").textContent), {results:[cold.at(-1)]})
+assert.ok(get("#curl").textContent.endsWith(`-d '{"ips":["10.0.1.200"]}'`))
+get("#api-prev").onclick()
+assert.equal(JSON.parse(get("#json").textContent).results[0].ip, "10.0.1.100")
+const {showPreview} = await import("../web/preview.mjs")
+const escaped = {ip:"2001:db8::1", label:'<em>"hello"</em>', active:true, value:null, n:-1.2e-7}
+showPreview([escaped], false, endpoint)
+assert.match(get("#curl").textContent, /ip=2001%3Adb8%3A%3A1/)
+assert.deepEqual(JSON.parse(get("#json").textContent), escaped)
+for (const type of ["key","string","literal","number"]) {
+  assert.ok(get("#json").children.some(el => el.className === "json-" + type))
+}
 console.log("Pages cold/warm, offline, local-only, cancellation and batch tests passed")
