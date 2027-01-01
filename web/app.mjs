@@ -42,6 +42,13 @@ function mode(batch) {
 
 $("#single").onclick = () => mode(false)
 $("#batch").onclick = () => mode(true)
+$("#clear").onclick = () => {
+  field.value = ""
+  $("tbody").replaceChildren()
+  $("#copy").onclick = null
+  reset()
+  field.focus()
+}
 $("form").oninput = reset
 for (const button of document.querySelectorAll(".examples button")) {
   button.onclick = () => {
@@ -69,7 +76,7 @@ $("form").onsubmit = async event => {
   const parsed = addresses.map(parseIP)
   const families = new Set(parsed.filter(Boolean).map(words => words.length === 1 ? 4 : 6))
   const readers = {}
-  message.textContent = "正在加载地址库…"
+  message.textContent = "正在加载 " + [...families].map(v => "IPv" + v).join(" 和 ") + " 地址库…"
   try {
     await Promise.all([...families].map(async v => { readers[v] = await lookup(v) }))
   } catch {
@@ -90,6 +97,11 @@ $("form").onsubmit = async event => {
     for (const value of row) tr.insertCell().textContent = value
   }
   message.textContent = ""
+  const invalid = rows.filter(row => row[2] === "—").length
+  const unknown = rows.filter(row => row[2] === "XX").length
+  $("#summary").textContent = field === area
+    ? `共 ${rows.length} 个地址 · 已识别 ${rows.length - invalid - unknown} · 未知 ${unknown} · 格式错误 ${invalid}`
+    : ""
   result.hidden = false
   $("#copy").onclick = async () => {
     try {

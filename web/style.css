@@ -20,6 +20,8 @@ p { margin:0; color:var(--muted) }
 button { cursor:pointer; padding:0; background:none; color:var(--muted); border:0; font:inherit }
 button:hover,a:hover,#copy { color:var(--blue) }
 .modes { gap:26px; font-weight:600; font-size:16px }
+.actions { display:flex; gap:20px; font-size:14px }
+#summary:not(:empty) { display:block; margin-top:6px }
 .modes button { padding-bottom:8px; border-bottom:3px solid transparent }
 .modes [aria-pressed=true] { color:var(--blue); border-color:var(--blue) }
 .local,small { font-size:13px; color:var(--muted) }

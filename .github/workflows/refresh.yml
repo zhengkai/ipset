@@ -3,6 +3,12 @@ on:
   schedule:
     - cron: '16 0 * * *'
   workflow_dispatch:
+  push:
+    branches: [master]
+    paths:
+      - 'web/**'
+      - 'scripts/pages.sh'
+      - '.github/workflows/refresh.yml'
 
 concurrency:
   group: ipset-refresh
@@ -17,26 +23,71 @@ jobs:
     timeout-minutes: 35
     permissions:
       contents: write
+    outputs:
+      updated: ${{ steps.publish.outcome == 'success' }}
     steps:
       - uses: actions/checkout@v6
         with:
           ref: master
           fetch-depth: 0
+      - name: Reuse published data for website changes
+        id: data
+        if: github.event_name == 'push'
+        run: |
+          if git show-ref --verify --quiet refs/remotes/origin/data; then
+            echo "reuse=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "No data branch yet. Building the first snapshot."
+          fi
       - uses: actions/setup-go@v6
+        if: steps.data.outputs.reuse != 'true'
         with:
           go-version-file: go.mod
       - uses: actions/setup-node@v6
+        if: steps.data.outputs.reuse != 'true'
         with:
           node-version: 24
-      - run: go test ./...
-      - run: scripts/download.sh
-      - run: scripts/build.sh
-      - run: node --test test/*.test.mjs
+      - name: Refresh and validate all registries
+        if: steps.data.outputs.reuse != 'true'
+        run: |
+          go test ./...
+          scripts/download.sh
+          scripts/build.sh
+          node --test test/*.test.mjs
       - run: scripts/publish.sh
+        id: publish
+        if: steps.data.outputs.reuse != 'true'
+
+  site:
+    needs: refresh
+    if: vars.ENABLE_PAGES != 'false'
+    runs-on: ubuntu-latest
+    permissions:
+      pages: read
+    outputs:
+      enabled: ${{ steps.config.outputs.enabled }}
+    steps:
+      - name: Check Pages source
+        id: config
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          status=$(curl -sS -o "$RUNNER_TEMP/pages.json" -w '%{http_code}' \
+            -H "Authorization: Bearer $GH_TOKEN" "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/pages")
+          case "$status" in
+            200) source=$(jq -r .build_type "$RUNNER_TEMP/pages.json") ;;
+            404) source=disabled ;;
+            *) echo "::error::Pages settings request failed (HTTP $status)"; exit 1 ;;
+          esac
+          if [[ "$source" == workflow ]]; then
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice::To publish the website, select GitHub Actions in Settings → Pages → Source."
+          fi
 
   pages:
-    needs: refresh
-    if: vars.ENABLE_PAGES == 'true'
+    needs: site
+    if: needs.site.outputs.enabled == 'true'
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -60,7 +111,7 @@ jobs:
 
   worker:
     needs: refresh
-    if: vars.ENABLE_WORKER == 'true'
+    if: vars.ENABLE_WORKER == 'true' && needs.refresh.outputs.updated == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v6

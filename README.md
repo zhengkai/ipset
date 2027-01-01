@@ -1,12 +1,16 @@
 # IPSet
 
-每天抓取五家区域互联网注册机构（RIR）的分配记录，生成分国家和地区的 IPv4、IPv6 CIDR 列表、MMDB 和浏览器与 Worker 共用的二进制索引。
+**[打开 IP 归属查询网页](https://zhengkai.github.io/ipset/)**
+
+直接在浏览器中输入 IPv4 或 IPv6，点击「查询」查看登记国家或地区。选择「批量查询」可一次粘贴最多 1,000 个地址，支持换行、逗号或空格分隔，结果可一键复制。无需 GitHub 账号、Fork 仓库或运行工作流。
+
+页面按需下载地址库。首次查询 IPv4 时只下载 IPv4 索引，查询 IPv6 时再下载 IPv6 索引。同一页面内重复查询复用已加载的索引。输入的地址仅在浏览器内处理。
 
 登记地可能与实际使用地不同，尤其是跨国运营商、云服务和 Anycast 地址。详见 [RIR 统计格式](https://www.apnic.net/about-apnic/corporate-documents/documents/resource-guidelines/rir-statistics-exchange-format/)。
 
 ## 数据
 
-首次运行 [Refresh](https://github.com/zhengkai/ipset/actions/workflows/refresh.yml) 成功后，可从 [data 分支](https://github.com/zhengkai/ipset/tree/data) 直接下载。以下路径均相对该分支根目录。
+每天自动更新五家区域互联网注册机构（RIR）的分配记录。需要离线集成时，可从 [data 分支](https://github.com/zhengkai/ipset/tree/data) 下载以下文件。
 
 | 文件 | 内容 |
 | --- | --- |
@@ -18,10 +22,6 @@
 [raw 分支](https://github.com/zhengkai/ipset/tree/raw) 保存 AFRINIC、APNIC、ARIN、LACNIC 和 RIPE NCC 的原始文本。各来源 URL 见 [下载脚本](scripts/download.sh)。分发或使用前请了解各数据源的使用条款。
 
 编译器检查各文件的 IPv4 和 IPv6 汇总行及记录数。IPv4 按起点和数量确定区间，IPv6 按前缀长度确定区间。合并相邻同归属地址后切分成精确 CIDR。未分配、保留或登记地冲突的部分不写入分国列表和 MMDB，查询时返回 XX。
-
-## 在线查询
-
-启用 [GitHub Pages](https://zhengkai.github.io/ipset/) 后可逐个查询，也能一次粘贴最多 1,000 个地址。页面按需加载对应地址族的索引，输入内容留在浏览器内。Pages 和 Worker 可独立启用，配置见 [TODO.md](TODO.md)。
 
 ## Worker API
 
@@ -67,6 +67,8 @@ npx wrangler@4 dev             # 在仓库根目录启动 Worker
 
 IPv4 键为 4 字节。IPv6 区间全部对齐到 /64 时只存高 8 字节，任一边界无法表示时全表用 16 字节。二分查找小于等于目标的最后一个起点。空洞起点写 XX，首条记录之前也返回 XX。参考实现见 [web/ip.mjs](web/ip.mjs)，测量见 [存储比较](think/worker/2027-01-01.md)。
 
-## 自动更新
+## 维护与自动更新
+
+首次部署见[维护者清单](TODO.md)。网站改动推送至 master 后自动使用已发布的数据构建 Pages，没有 data 分支时会先生成首份快照。Pages 独立于 Worker 运行。
 
 master 上的 [Refresh 工作流](.github/workflows/refresh.yml) 每天 UTC 00:16（北京时间 08:16）计划运行，也支持手动触发。下载、编译或测试失败时不会推送数据。发布使用原子推送和远端版本校验。raw 保留最近 10 个有变化的快照，data 始终只有一个根提交。请勿在这两个分支保存手工修改。

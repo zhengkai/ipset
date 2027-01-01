@@ -23,5 +23,5 @@ RAW
 done
 go run ./cmd/ipset -raw "$stage/raw" -out "$stage/data"
 IPSET_DATA="$stage/data" node --test test/*.test.mjs
-node --check web/app.mjs
+node test/pages.mjs "$stage/data"
 node --check worker/index.mjs
