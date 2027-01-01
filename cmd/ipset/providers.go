@@ -5,7 +5,6 @@ import (
 	"encoding/json"
 	"fmt"
 	"net/netip"
-	"os"
 	"path/filepath"
 	"slices"
 
@@ -106,6 +105,7 @@ func writeProviders(raw, dir string, plugins []provider.Plugin, cn []span) (prov
 	// IPP1: counts, two sorted tables of (address, uint16 ID), then a
 	// dictionary. ID 0 represents gaps, including space before the first key.
 	index := []byte("IPP1")
+	var rows download
 	lists := providerLists{}
 	ids := map[string]uint16{}
 	dictionary := []json.RawMessage{json.RawMessage("null")}
@@ -118,6 +118,25 @@ func writeProviders(raw, dir string, plugins []provider.Plugin, cn []span) (prov
 		slices.SortFunc(events, func(a, b boundary) int { return a.ip.Compare(b.ip) })
 		active := map[*providerRange]bool{}
 		var previous uint16
+		var first netip.Addr
+		var current map[string]any
+		flush := func(next netip.Addr) {
+			if current == nil {
+				return
+			}
+			end := intervalEnd(first, next)
+			for name, details := range current {
+				if isp, ok := details.(provider.ISP); ok {
+					name = isp.ID
+				}
+				if name != "provider" {
+					lists.add(name, first, end)
+				}
+			}
+			current["start"] = first
+			current["end"] = end
+			rows.add(current)
+		}
 		inChina := false
 		for i, event := range events {
 			if event.owner == nil {
@@ -132,24 +151,14 @@ func writeProviders(raw, dir string, plugins []provider.Plugin, cn []span) (prov
 				continue
 			}
 			var id uint16
+			var details map[string]any
 			if len(active) > 0 {
 				matches, err := providerRecord(event.ip, active, inChina)
 				if err != nil {
 					return stats, err
 				}
 				if len(matches) > 0 {
-					end := lastIP(netip.PrefixFrom(event.ip, 0))
-					if i+1 < len(events) {
-						end = events[i+1].ip.Prev()
-					}
-					for name, details := range matches {
-						if isp, ok := details.(provider.ISP); ok {
-							name = isp.ID
-						}
-						if name != "provider" {
-							lists.add(name, event.ip, end)
-						}
-					}
+					details = matches
 					record, err := json.Marshal(matches)
 					if err != nil {
 						return stats, err
@@ -166,12 +175,15 @@ func writeProviders(raw, dir string, plugins []provider.Plugin, cn []span) (prov
 				}
 			}
 			if id != previous {
+				flush(event.ip)
+				first, current = event.ip, details
 				index = append(index, event.ip.AsSlice()...)
 				index = binary.BigEndian.AppendUint16(index, id)
 				*table.count++
 				previous = id
 			}
 		}
+		flush(netip.Addr{})
 	}
 	binary.BigEndian.PutUint32(index[4:], uint32(stats.IPv4))
 	binary.BigEndian.PutUint32(index[8:], uint32(stats.IPv6))
@@ -185,5 +197,5 @@ func writeProviders(raw, dir string, plugins []provider.Plugin, cn []span) (prov
 	if err != nil {
 		return stats, err
 	}
-	return stats, os.WriteFile(filepath.Join(dir, "provider.bin"), index, 0644)
+	return stats, rows.write(dir, "provider", index)
 }

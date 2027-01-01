@@ -52,6 +52,7 @@ func writeFamily(dir, family string, ranges []span, db *mmdb) (stats, error) {
 		}
 	}
 	files := map[string]*bytes.Buffer{}
+	var rows download
 	var index bytes.Buffer
 	index.WriteString("IPS1")
 	index.Write([]byte{version, byte(s.KeyBytes), 0, 0})
@@ -60,6 +61,10 @@ func writeFamily(dir, family string, ranges []span, db *mmdb) (stats, error) {
 		index.WriteString(cc)
 	}
 	for i, r := range ranges {
+		rows.add(struct {
+			interval
+			Country string `json:"country"`
+		}{interval{r.first, r.last}, r.cc})
 		entry(r.first, r.cc)
 		if next := r.last.Next(); next.IsValid() && (i+1 == len(ranges) || ranges[i+1].first != next) {
 			entry(next, "XX")
@@ -80,7 +85,7 @@ func writeFamily(dir, family string, ranges []span, db *mmdb) (stats, error) {
 	}
 	s.Countries = len(files)
 	s.Bytes = index.Len()
-	return s, os.WriteFile(path+".bin", index.Bytes(), 0644)
+	return s, rows.write(dir, family, index.Bytes())
 }
 
 // Both the manifest and MMDB carry the snapshot time. Reuse it when the
@@ -90,14 +95,18 @@ func snapshotTime(previous, dir string, epoch int64) (int64, error) {
 		return epoch, nil
 	}
 	for _, name := range []string{"ipv4.bin", "ipv6.bin", "provider.bin", "asn4.bin", "asn6.bin"} {
-		before, err := os.ReadFile(filepath.Join(previous, name))
+		before, err := os.ReadFile(filepath.Join(previous, "bin", name))
+		if os.IsNotExist(err) {
+			// The previous release may predate the bin/ directory.
+			before, err = os.ReadFile(filepath.Join(previous, name))
+		}
 		if os.IsNotExist(err) {
 			return epoch, nil
 		}
 		if err != nil {
 			return 0, err
 		}
-		after, err := os.ReadFile(filepath.Join(dir, name))
+		after, err := os.ReadFile(filepath.Join(dir, "bin", name))
 		if err != nil {
 			return 0, err
 		}

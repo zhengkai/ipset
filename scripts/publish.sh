@@ -11,12 +11,13 @@ case ${1:-} in
     data="$work/data"
     mkdir "$data"
     git fetch --no-tags origin refs/heads/data
-    git archive FETCH_HEAD ipv4.bin ipv6.bin provider.bin asn4.bin asn6.bin manifest.json providers | tar -x -C "$data"
+    git archive FETCH_HEAD bin manifest.json providers | tar -x -C "$data"
     ;;
   '')
     branches=(raw data pages)
     data=build/data
-    for file in build/raw/{apnic,afrinic,arin,lacnic,ripencc}.txt build/data/country.mmdb; do
+    for file in build/raw/{apnic,afrinic,arin,lacnic,ripencc}.txt build/data/country.mmdb \
+      build/data/{ipv4,ipv6,provider,asn4,asn6}.json; do
       test -s "$file"
     done
     ;;
@@ -37,6 +38,21 @@ args=()
 refs=()
 indexes_changed=false
 pages_changed=false
+
+# Keep a common ancestor for readers rebasing onto a replaced data snapshot.
+# Only the first publish and migration from the old single commit need a root.
+data_parent() {
+  local tip=$1 empty root
+  empty=$(git mktree </dev/null)
+  if [[ -n "$tip" ]]; then
+    root=$(git rev-list --max-parents=0 "$tip")
+    if [[ $(git rev-parse "$root^{tree}") == "$empty" ]]; then
+      echo "$root"
+      return
+    fi
+  fi
+  git commit-tree "$empty" -m "chore: 初始化 data 分支"
+}
 
 # Reparent the nine newest snapshots when pruning; preserve dates and messages.
 raw_parent() {
@@ -67,23 +83,27 @@ for branch in "${branches[@]}"; do
   git read-tree --empty
   git --work-tree="$PWD/build/$branch" add --force --all -- .
   tree=$(git write-tree)
+  parent=""
+  if [[ $branch == data ]]; then
+    parent=$(data_parent "$old")
+  fi
   if [[ -n "$old" && "$tree" == "$(git rev-parse "$old^{tree}")" ]]; then
-    if [[ $branch == raw || -z $(git show -s --format=%P "$old") ]]; then
+    if [[ $branch == raw || $(git show -s --format=%P "$old") == "$parent" ]]; then
       echo "$branch unchanged"
       continue
     fi
   elif [[ $branch == pages ]]; then
     pages_changed=true
   elif [[ $branch == data ]]; then
-    if [[ -z "$old" ]] || ! git diff --quiet "$old" "$tree" -- ipv4.bin ipv6.bin provider.bin asn4.bin asn6.bin; then
+    if [[ -z "$old" ]] || ! git diff --quiet "$old" "$tree" -- bin/; then
       indexes_changed=true
     fi
   fi
   parents=()
   if [[ $branch == raw && -n "$old" ]]; then
-    base=$(raw_parent "$old")
-    parents=(-p "$base")
+    parent=$(raw_parent "$old")
   fi
+  if [[ -n "$parent" ]]; then parents=(-p "$parent"); fi
   commit=$(git commit-tree "$tree" "${parents[@]}" -m "chore: 更新 $branch 分支快照（$stamp）")
   args+=("--force-with-lease=$ref:$old")
   refs+=("$commit:$ref")

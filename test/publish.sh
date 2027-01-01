@@ -20,8 +20,12 @@ check_publish() {
 echo private >source
 git add source
 git -c user.name=test -c user.email=test@example.com commit -qm 'chore: 初始化测试仓库'
-mkdir -p build/{raw,data/providers}
-for f in build/raw/{apnic,afrinic,arin,lacnic,ripencc}.txt build/data/{ipv4.bin,ipv6.bin,provider.bin,asn4.bin,asn6.bin,country.mmdb} \
+# Migrate a reader of the previous single-root data branch.
+git push -q origin HEAD:refs/heads/data
+git clone -q --single-branch -b data "$dir/origin" "$dir/reader"
+mkdir -p build/{raw,data/providers,data/bin}
+for f in build/raw/{apnic,afrinic,arin,lacnic,ripencc}.txt build/data/country.mmdb \
+  build/data/bin/{ipv4,ipv6,provider,asn4,asn6}.bin build/data/{ipv4,ipv6,provider,asn4,asn6}.json \
   build/data/providers/{aws,google,cloudflare,microsoft,openai,netflix,alibaba,tencent}.txt \
   build/data/providers/{china-telecom,china-unicom,china-mobile,cernet,cstnet,china-tietong,chinabtn}.txt \
   build/data/providers/ipset-providers.zip; do
@@ -32,8 +36,15 @@ echo obsolete >build/data/obsolete
 echo obsolete >web/obsolete
 for n in {1..12}; do
   echo "$n" >build/raw/apnic.txt
-  echo "$n" >build/data/ipv4.bin
+  echo "$n" >build/data/bin/ipv4.bin
   check_publish true true
+  if [[ $n == 1 ]]; then
+    root=$(git rev-parse origin/data^)
+    [[ $(git rev-parse "$root^{tree}") == "$(git mktree </dev/null)" ]]
+  fi
+  [[ $(git rev-list --count origin/data) == 2 && $(git rev-parse origin/data^) == "$root" ]]
+  git -C "$dir/reader" pull -q --rebase
+  [[ $(git -C "$dir/reader" rev-parse HEAD) == "$(git rev-parse origin/data)" ]]
   rm -f build/data/obsolete web/obsolete
 done
 raw=$(git rev-parse origin/raw)
@@ -48,7 +59,7 @@ check_publish false false
 [[ $(git rev-list --count origin/pages) == 1 ]]
 git cat-file -e origin/pages:.nojekyll
 git show origin/pages:index.html | cmp web/index.html -
-for file in obsolete country.mmdb source; do
+for file in obsolete country.mmdb source bin {ipv4,ipv6,provider,asn4,asn6}.json; do
   if git cat-file -e "origin/pages:$file" 2>/dev/null; then exit 1; fi
 done
 
@@ -59,13 +70,22 @@ check_publish false true --pages-only
 check_publish false false --pages-only
 [[ $(git show origin/pages:index.html) == updated ]]
 [[ $(git rev-list --count origin/pages) == 1 ]]
-for file in ipv4.bin ipv6.bin provider.bin asn4.bin asn6.bin manifest.json providers; do
+for file in manifest.json providers; do
   [[ $(git rev-parse "origin/pages:$file") == "$(git rev-parse "origin/data:$file")" ]]
 done
+for key in ipv4 ipv6 provider asn4 asn6; do
+  [[ $(git rev-parse "origin/pages:$key.bin") == "$(git rev-parse "origin/data:bin/$key.bin")" ]]
+  git cat-file -e "origin/data:$key.json"
+  if git cat-file -e "origin/data:$key.bin" 2>/dev/null; then exit 1; fi
+done
 [[ $raw == "$(git rev-parse origin/raw)" && $data == "$(git rev-parse origin/data)" ]]
-[[ $(git rev-list --count origin/raw) == 10 && $(git rev-list --count origin/data) == 1 ]]
-[[ $(git show origin/raw~9:apnic.txt) == 3 && $(git show origin/data:ipv4.bin) == 12 ]]
-[[ $(git ls-tree --name-only origin/data | wc -l) == 8 ]]
+[[ $(git rev-list --count origin/raw) == 10 && $(git rev-list --count origin/data) == 2 ]]
+[[ $(git show origin/raw~9:apnic.txt) == 3 && $(git show origin/data:bin/ipv4.bin) == 12 ]]
+[[ $(git ls-tree --name-only origin/data | wc -l) == 9 ]]
+git archive origin/data ':(glob)**/*.bin' manifest.json | tar -tf - >"$dir/previous"
+for key in ipv4 ipv6 provider asn4 asn6; do
+  grep -Fxq "bin/$key.bin" "$dir/previous"
+done
 [[ $(git ls-tree --name-only origin/raw | wc -l) == 5 ]]
 [[ $(git ls-files) == source ]]
 
@@ -80,9 +100,13 @@ check_publish false false
 echo changed >build/data/country.mmdb
 check_publish false false
 [[ $data != "$(git rev-parse origin/data)" && $pages == "$(git rev-parse origin/pages)" ]]
+data=$(git rev-parse origin/data)
+echo '[]' >build/data/ipv4.json
+check_publish false false
+[[ $data != "$(git rev-parse origin/data)" && $pages == "$(git rev-parse origin/pages)" ]]
 echo refreshed >build/data/providers/aws.txt
 check_publish false true
 for file in provider.bin ipv6.bin asn4.bin asn6.bin; do
-  echo changed >"build/data/$file"
+  echo changed >"build/data/bin/$file"
   check_publish true true
 done

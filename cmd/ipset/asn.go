@@ -39,11 +39,12 @@ func writeASNs(raw, dir string, legacy bool) (map[string]asnStats, error) {
 				return nil, err
 			}
 		}
-		data, s, err := asnIndex(family, dump, names)
+		var rows download
+		data, s, err := asnIndex(family, dump, names, &rows)
 		if err != nil {
 			return nil, err
 		}
-		if err = os.WriteFile(filepath.Join(dir, key+".bin"), data, 0644); err != nil {
+		if err = rows.write(dir, key, data); err != nil {
 			return nil, err
 		}
 		stats[key] = s
@@ -53,7 +54,7 @@ func writeASNs(raw, dir string, legacy bool) (map[string]asnStats, error) {
 
 // ASN1 is a sorted boundary table with uint32 offsets into a binary dictionary.
 // Offset zero is a gap. Readers decode only the record for the requested IP.
-func asnIndex(family int, dump []byte, names map[uint32]string) ([]byte, asnStats, error) {
+func asnIndex(family int, dump []byte, names map[uint32]string, rows *download) ([]byte, asnStats, error) {
 	width := 4
 	if family == 6 {
 		width = 16
@@ -61,6 +62,11 @@ func asnIndex(family int, dump []byte, names map[uint32]string) ([]byte, asnStat
 	index := []byte{'A', 'S', 'N', '1', byte(family), byte(width), 0, 0, 0, 0, 0, 0}
 	dict := []byte{0}
 	offsets := map[string]uint32{}
+	type origin struct {
+		Number uint32  `json:"number"`
+		Name   *string `json:"name"`
+	}
+	records := map[uint32][]origin{}
 	var key []byte
 	record := func(origins []uint32) uint32 {
 		if len(origins) == 0 || origins[0] == 0 {
@@ -76,12 +82,18 @@ func asnIndex(family int, dump []byte, names map[uint32]string) ([]byte, asnStat
 		offset := uint32(len(dict))
 		offsets[string(key)] = offset
 		dict = binary.BigEndian.AppendUint16(dict, uint16(len(origins)))
-		for _, asn := range origins {
+		values := make([]origin, len(origins))
+		for i, asn := range origins {
 			name := names[asn]
+			values[i].Number = asn
+			if name != "" {
+				values[i].Name = &name
+			}
 			dict = binary.BigEndian.AppendUint32(dict, asn)
 			dict = binary.BigEndian.AppendUint16(dict, uint16(len(name)))
 			dict = append(dict, name...)
 		}
+		records[offset] = values
 		return offset
 	}
 	// Prefixes arrive in network order. A child temporarily overrides the
@@ -93,6 +105,24 @@ func asnIndex(family int, dump []byte, names map[uint32]string) ([]byte, asnStat
 	var stack []route
 	var cursor netip.Addr
 	var previous uint32
+	var first netip.Addr
+	flush := func(next netip.Addr) {
+		if previous == 0 {
+			return
+		}
+		row := struct {
+			interval
+			ASN  *origin  `json:"asn,omitempty"`
+			ASNs []origin `json:"asns,omitempty"`
+		}{interval: interval{first, intervalEnd(first, next)}}
+		values := records[previous]
+		if len(values) == 1 {
+			row.ASN = &values[0]
+		} else {
+			row.ASNs = values
+		}
+		rows.add(row)
+	}
 	advance := func(next netip.Addr) {
 		if cursor.IsValid() && cursor != next {
 			var offset uint32
@@ -100,6 +130,8 @@ func asnIndex(family int, dump []byte, names map[uint32]string) ([]byte, asnStat
 				offset = stack[n-1].offset
 			}
 			if offset != previous {
+				flush(cursor)
+				first = cursor
 				index = append(index, cursor.AsSlice()...)
 				index = binary.BigEndian.AppendUint32(index, offset)
 				previous = offset
@@ -127,6 +159,7 @@ func asnIndex(family int, dump []byte, names map[uint32]string) ([]byte, asnStat
 			return nil, asnStats{}, err
 		}
 		closeBefore(netip.Addr{})
+		flush(netip.Addr{})
 		if len(offsets) == 0 {
 			return nil, asnStats{}, fmt.Errorf("no IPv%d origins", family)
 		}

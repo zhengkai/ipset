@@ -89,7 +89,7 @@ const dir = process.env.IPSET_DATA ?? "build/data"
 for (const family of [4,6]) {
   const path = dir + "/ipv" + family
   test("compiled index matches both ends of every IPv" + family + " CIDR", {skip: !existsSync(dir)}, () => {
-    const data = readFileSync(path + ".bin")
+    const data = readFileSync(dir + "/bin/ipv" + family + ".bin")
     const lookup = openIndex(data.buffer.slice(data.byteOffset, data.byteOffset + data.length), family)
     let count = 0
     for (const file of readdirSync(path)) {

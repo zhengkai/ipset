@@ -34,7 +34,7 @@ Object.defineProperty(globalThis, "localStorage", {configurable:true, value:{
 let copied
 Object.defineProperty(navigator, "clipboard", {value:{writeText: async text => { copied = text }}})
 const files = [], requests = [], visitors = []
-const read = path => readFileSync(process.argv[2] + "/" + path)
+const read = path => readFileSync(process.argv[2] + (path.endsWith(".bin") ? "/bin/" : "/") + path)
 const buffer = path => Uint8Array.from(read(path)).buffer
 const {openIndex, openProviders, openASN} = await import("../web/ip.mjs")
 const {handler} = await import("../worker/api.mjs")

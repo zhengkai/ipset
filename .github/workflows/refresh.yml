@@ -50,9 +50,10 @@ jobs:
         env:
           BEFORE: ${{ github.event.before }}
         run: |
-          if git cat-file -e refs/remotes/origin/data:asn6.bin 2>/dev/null &&
+          if git cat-file -e refs/remotes/origin/data:manifest.json 2>/dev/null &&
              git diff --quiet "$BEFORE" HEAD -- cmd/providers internal plugins scripts/download.sh; then
-            if git cat-file -e refs/remotes/origin/data:providers/ipset-providers.zip 2>/dev/null &&
+            if git cat-file -e refs/remotes/origin/data:bin/asn6.bin 2>/dev/null &&
+               git cat-file -e refs/remotes/origin/data:providers/ipset-providers.zip 2>/dev/null &&
                git diff --quiet "$BEFORE" HEAD -- cmd/ipset scripts/build.sh; then
               echo "reuse=true" >> "$GITHUB_OUTPUT"
             elif git show-ref --verify --quiet refs/remotes/origin/raw; then
@@ -86,9 +87,9 @@ jobs:
             scripts/download.sh
           fi
           previous=()
-          if git cat-file -e refs/remotes/origin/data:asn6.bin 2>/dev/null; then
+          if git cat-file -e refs/remotes/origin/data:manifest.json 2>/dev/null; then
             mkdir -p build/previous
-            git archive refs/remotes/origin/data ipv4.bin ipv6.bin provider.bin asn4.bin asn6.bin manifest.json | tar -x -C build/previous
+            git archive refs/remotes/origin/data ':(glob)**/*.bin' manifest.json | tar -x -C build/previous
             previous=(-previous build/previous)
           fi
           scripts/build.sh "${previous[@]}"

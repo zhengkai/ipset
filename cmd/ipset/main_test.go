@@ -80,7 +80,7 @@ func TestBinary(t *testing.T) {
 	if _, err := writeFamily(dir, "ipv4", in, db); err != nil {
 		t.Fatal(err)
 	}
-	data, err := os.ReadFile(filepath.Join(dir, "ipv4.bin"))
+	data, err := os.ReadFile(filepath.Join(dir, "bin", "ipv4.bin"))
 	if err != nil || !bytes.Equal(data, []byte("IPS1\x04\x04\x00\x00\x01\x01\x01\x00AU\x01\x01\x01\x05XX\x01\x01\x01\x08CN\x01\x01\x01\x0aXX")) {
 		t.Fatalf("%x %v", data, err)
 	}

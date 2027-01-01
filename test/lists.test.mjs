@@ -22,7 +22,7 @@ function add(ranges, first, end) {
 test("provider TXT downloads cover the same addresses as IPP1", {skip: !existsSync(dir)}, () => {
   const {providers, legacy} = JSON.parse(readFileSync(dir + "/manifest.json"))
   if (legacy) return
-  const data = readFileSync(dir + "/provider.bin")
+  const data = readFileSync(dir + "/bin/provider.bin")
   const n4 = data.readUInt32BE(4), n6 = data.readUInt32BE(8)
   const records = JSON.parse(data.subarray(12 + 6*n4 + 18*n6))
   const lists = {}

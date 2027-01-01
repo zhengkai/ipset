@@ -17,7 +17,7 @@ const server = createServer((req, res) => {
   if (!/^\/(providers\/)?[\w.-]+$/.test(path) || !types[extname(path)]) return res.writeHead(404).end()
   const dir = path === "/browser.html" ? "test" : /\.(bin|json|zip|txt)$/.test(path) ? process.argv[2] : "web"
   try {
-    let data = readFileSync(dir + path)
+    let data = readFileSync(dir + (path.endsWith(".bin") ? "/bin" : "") + path)
     if (path === "/index.html") {
       data = data.toString().replace('data-worker="https://ipset.9farm.com/"',
         'data-worker="http://127.0.0.1:' + server.address().port + '/visitor.json"')

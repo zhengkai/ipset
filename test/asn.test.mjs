@@ -5,7 +5,7 @@ import {openASN} from "../web/ip.mjs"
 
 const dir = process.env.IPSET_DATA ?? "build/data"
 for (const family of [4,6]) {
-  const file = dir + "/asn" + family + ".bin"
+  const file = dir + "/bin/asn" + family + ".bin"
   test("IPv" + family + " ASN boundaries and dictionary", {skip: !existsSync(dir)}, () => {
     const bytes = readFileSync(file)
     const buffer = bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.length)

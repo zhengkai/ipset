@@ -22,11 +22,28 @@
 | --- | --- |
 | [ipv4/cn.txt](https://raw.githubusercontent.com/zhengkai/ipset/data/ipv4/cn.txt)、[ipv6/cn.txt](https://raw.githubusercontent.com/zhengkai/ipset/data/ipv6/cn.txt) | 国家和地区代码小写，每行一个 CIDR，按地址升序 |
 | [country.mmdb](https://raw.githubusercontent.com/zhengkai/ipset/data/country.mmdb) | MaxMind DB 格式，每条记录仅含 `country.iso_code`，例如 `{"country":{"iso_code":"US"}}` |
-| [ipv4.bin](https://raw.githubusercontent.com/zhengkai/ipset/data/ipv4.bin)、[ipv6.bin](https://raw.githubusercontent.com/zhengkai/ipset/data/ipv6.bin) | 无需解压或反序列化的查询索引 |
-| [asn4.bin](https://raw.githubusercontent.com/zhengkai/ipset/data/asn4.bin)、[asn6.bin](https://raw.githubusercontent.com/zhengkai/ipset/data/asn6.bin) | 全球路由来源 ASN 及名称索引 |
-| [provider.bin](https://raw.githubusercontent.com/zhengkai/ipset/data/provider.bin) | 厂商、公开请求出口和部分路由来源的双栈索引 |
+| [ipv4.json](https://raw.githubusercontent.com/zhengkai/ipset/data/ipv4.json) · [bin/ipv4.bin](https://raw.githubusercontent.com/zhengkai/ipset/data/bin/ipv4.bin)、[ipv6.json](https://raw.githubusercontent.com/zhengkai/ipset/data/ipv6.json) · [bin/ipv6.bin](https://raw.githubusercontent.com/zhengkai/ipset/data/bin/ipv6.bin) | IPv4、IPv6 登记国家或地区代码 |
+| [asn4.json](https://raw.githubusercontent.com/zhengkai/ipset/data/asn4.json) · [bin/asn4.bin](https://raw.githubusercontent.com/zhengkai/ipset/data/bin/asn4.bin)、[asn6.json](https://raw.githubusercontent.com/zhengkai/ipset/data/asn6.json) · [bin/asn6.bin](https://raw.githubusercontent.com/zhengkai/ipset/data/bin/asn6.bin) | 全球路由来源 ASN 及名称索引 |
+| [provider.json](https://raw.githubusercontent.com/zhengkai/ipset/data/provider.json) · [bin/provider.bin](https://raw.githubusercontent.com/zhengkai/ipset/data/bin/provider.bin) | 厂商、公开请求出口和部分路由来源的双栈索引 |
 | [厂商 IP 列表](https://zhengkai.github.io/ipset/#providers) · [全部下载 ZIP](https://zhengkai.github.io/ipset/providers/ipset-providers.zip) | `providers/<厂商>.txt` 每行一个 CIDR，IPv4 在前，IPv6 在后。可按厂商下载并查阅官方来源 |
 | [manifest.json](https://raw.githubusercontent.com/zhengkai/ipset/data/manifest.json) | UTC 构建时间、连续地址段数、CIDR 数、冲突区间数和索引大小 |
+
+五份 JSON 下载文件都是按地址升序排列的数组，每行一个区间。`start` 和 `end` 均为 IP 字符串，包含首尾地址，未命中区间省略。双栈的 `provider.json` 先列 IPv4 再列 IPv6。其他字段与查询 API 一致，国家文件提供 `country`，ASN 文件提供 `asn` 或 `asns`，厂商文件保留区域、服务、运营商等详情。
+
+```json
+[
+{"start":"1.0.0.0","end":"1.0.0.255","country":"AU"}
+]
+```
+
+原先直接下载二进制索引的客户端需要在文件名前加 `bin/`。Pages 上的索引 URL 保持不变。
+
+也可以只克隆 `data` 分支，后续在干净的工作区运行 `git pull --rebase`。该分支始终保留一个固定的空根提交和一个最新快照，更新会替换快照。
+
+```bash
+git clone --single-branch --branch data https://github.com/zhengkai/ipset.git ipset-data
+git -C ipset-data pull --rebase
+```
 
 厂商 TXT 对应查询索引中实际命中的地址。每家内部合并连续区间，省略服务标签和区域。比如同时命中 Azure 和 OpenAI 的地址会出现在两份 TXT 中。各文件的 IPv4、IPv6 网段数见 `manifest.json` 的 `providers.lists`。
 
@@ -134,7 +151,7 @@ ASN 与国家和厂商独立匹配，未标记厂商也可有 ASN。运营商的
 test/check.sh                  # 合成快照、查询测试及本地 Git 发布演练
 scripts/download.sh            # 写入 build/raw
 scripts/build.sh               # 写入 build/data
-node --test test/*.test.mjs    # 额外校验全部 CIDR 首尾地址
+node --test test/*.test.mjs    # 校验所有 JSON 区间及 CIDR 首尾地址
 node scripts/compare.mjs       # 比较几种表示的大小、gzip 和查询时间
 scripts/pages.sh               # 写入 build/pages，用静态 HTTP 服务器预览
 npx wrangler@4 dev             # 在仓库根目录启动 Worker
@@ -158,10 +175,10 @@ ASN 索引以 `ASN1` 开头，随后为地址族、键宽、两个保留零字�
 
 启用 GitHub Pages 时选择 pages 分支根目录。部署 Worker 需要仓库 Secrets `CLOUDFLARE_ACCOUNT_ID`、`CLOUDFLARE_API_TOKEN` 及变量 `ENABLE_WORKER=true`。
 
-master 上的 [Refresh 工作流](.github/workflows/refresh.yml) 每天 UTC 00:16（北京时间 08:16）计划运行，也支持手动触发。下载、编译或测试失败时不会推送数据。定时更新对 raw、data、pages 使用原子推送和远端版本校验。raw 保留最近 10 个有变化的快照，data 和 pages 各保留一个根提交。请勿在这三个分支保存手工修改。
+master 上的 [Refresh 工作流](.github/workflows/refresh.yml) 每天 UTC 00:16（北京时间 08:16）计划运行，也支持手动触发。下载、编译或测试失败时不会推送数据。定时更新对 raw、data、pages 使用原子推送和远端版本校验。raw 保留最近 10 个有变化的快照，data 保留固定空根提交和最新快照，pages 仅保留一个根提交。请勿在这三个分支保存手工修改。
 
 仅改网站或 Worker 时复用 data。仅改编译器时用已发布的 raw 重新编译。定时刷新、手动刷新或下载来源和插件变更时重新抓取。五份查询索引逐字节一致时，保留 `manifest.updated` 和 MMDB 的 `build_epoch`，它们表示查询索引的更新时间。
 
 - Pages 仅在网站文件、索引、清单或厂商下载文件变化时构建。
 - Worker 仅在五份索引、`worker/`、`wrangler.toml` 或共享的 `web/ip.mjs` 变化时部署。
-- 只更新 raw、分国文本或 MMDB 时，两项部署都跳过。部署失败或首次启用服务时，可在手动运行 Refresh 时勾选 `redeploy`，强制重新部署已启用的服务。
+- 只更新 raw、分国文本、五份 JSON 下载文件或 MMDB 时，两项部署都跳过。部署失败或首次启用服务时，可在手动运行 Refresh 时勾选 `redeploy`，强制重新部署已启用的服务。

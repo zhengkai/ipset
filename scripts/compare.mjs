@@ -4,7 +4,7 @@ import {gzipSync} from "node:zlib"
 import {openIndex} from "../web/ip.mjs"
 
 function compare(family) {
-  const source = readFileSync(`build/data/ipv${family}.bin`)
+  const source = readFileSync(`build/data/bin/ipv${family}.bin`)
   const width = source[5], full = family === 4 ? 4 : 16
   const records = []
   for (let i = 8; i < source.length; i += width + 2) {

@@ -24,7 +24,7 @@ func TestProviderIndex(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		b, err := os.ReadFile(filepath.Join(dir, "provider.bin"))
+		b, err := os.ReadFile(filepath.Join(dir, "bin", "provider.bin"))
 		if err != nil || stats.Bytes != len(b) || stats.IPv4 == 0 || stats.IPv6 == 0 {
 			t.Fatalf("%+v: %v", stats, err)
 		}
