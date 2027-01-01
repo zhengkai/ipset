@@ -47,3 +47,4 @@ data 目录，只保留最后结果，1 个 commit
 - GitHub Pages 使用同一份索引在浏览器本地查询，不要求先部署 Worker。前端和 Worker 用原生 JavaScript，共享解析与查询逻辑，构建和发布用 Go、Bash。
 - 需要管理员完成的外部配置和上线验证记入 TODO.md，不提交凭据或本地生成物。
 - 多分支操作可在 tmp 下使用独立 Git 仓库。根目录保持 master，tmp/ipset-raw 和 tmp/ipset-data 分别用于 raw、data。tmp/data 是旧 ip-range 的 dist 样本，保留用于对比。首次使用先核对远端和分支，输出分支会重写历史，同步前检查有无本地改动。
+- 项目使用 Go 1.27。测试和定时更新工作流统一从 go.mod 读取 Go 版本。

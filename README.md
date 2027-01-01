@@ -47,7 +47,7 @@ curl "$base/"
 
 ## 构建与验证
 
-需要 Go 1.25+、Bash、curl、Git、jq、Node.js 24+ 和 ShellCheck。Go 使用 golang.org/x/text 提供 MMDB 中的中英文名称。Worker 和 Pages 没有第三方运行时依赖。
+需要 Go 1.27、Bash、curl、Git、jq、Node.js 24+ 和 ShellCheck。Go 使用 golang.org/x/text 提供 MMDB 中的中英文名称。Worker 和 Pages 没有第三方运行时依赖。
 
 ```bash
 test/check.sh                  # 合成快照、查询测试及本地 Git 发布演练
