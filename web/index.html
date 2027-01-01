@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f5f8fc">
+  <title>IPSet · IP 归属查询</title>
+  <link rel="stylesheet" href="./style.css">
+  <script type="module" src="./app.mjs"></script>
+</head>
+<body>
+  <header><nav>
+    <a class="brand" href="./" aria-label="IPSet 首页">
+      <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.6"><path d="M16 2 30 9 16 16 2 9Z" fill="currentColor"/><path d="m2 16 14 7 14-7M2 23l14 7 14-7"/></svg>IPSet
+    </a>
+    <a href="https://github.com/zhengkai/ipset/tree/data">下载数据</a>
+    <a href="https://github.com/zhengkai/ipset#worker-api">API 文档</a>
+    <a href="https://github.com/zhengkai/ipset">GitHub ↗</a>
+  </nav></header>
+  <main>
+    <div class="intro">
+      <div class="eyebrow">IP ADDRESS LOOKUP</div>
+      <h1>IP 归属查询</h1>
+      <p>查看 IPv4 和 IPv6 地址登记的国家或地区。</p>
+    </div>
+    <section class="panel" aria-label="查询">
+      <form>
+        <div class="row">
+          <div class="modes">
+            <button type="button" aria-pressed="true" id="single">单个查询</button>
+            <button type="button" aria-pressed="false" id="batch">批量查询</button>
+          </div>
+          <span class="local">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="m12 2 8 3v6q0 7-8 11-8-4-8-11V5Z"/><path d="m8 11 3 3 5-5"/></svg>
+            仅在浏览器本地处理
+          </span>
+        </div>
+        <div class="entry">
+          <input aria-label="IP 地址" placeholder="输入 IPv4 或 IPv6 地址" autocomplete="off" spellcheck="false">
+          <textarea aria-label="批量 IP 地址" placeholder="每行一个 IP 地址，也可用空格或逗号分隔" rows="5" spellcheck="false" hidden></textarea>
+          <button type="submit"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>查询</button>
+        </div>
+        <div class="examples">试一试<button type="button">8.8.8.8</button><button type="button">114.114.114.114</button><button type="button">2001:4860:4860::8888</button></div>
+      </form>
+      <div id="message" role="status"></div>
+      <div id="result" hidden>
+        <div class="row"><h2>查询结果</h2><button type="button" id="copy">复制结果</button></div>
+        <table>
+          <thead><tr><th>IP 地址</th><th>国家 / 地区</th><th>代码</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </section>
+    <section class="info">
+      <div class="row"><h2>数据概览</h2><small id="updated"></small></div>
+      <div class="metrics">
+        <div>IPv4 地址段<strong id="ipv4">—</strong></div>
+        <div>IPv6 地址段<strong id="ipv6">—</strong></div>
+        <div>区域互联网注册机构<strong>5</strong></div>
+      </div>
+      <p>数据来自 AFRINIC、APNIC、ARIN、LACNIC 和 RIPE NCC 的分配记录。登记地可能与实际使用地不同。未分配或登记信息冲突的地址显示为未知（XX）。</p>
+    </section>
+  </main>
+</body>
+</html>

@@ -1,0 +1,75 @@
+name: Refresh
+on:
+  schedule:
+    - cron: '16 0 * * *'
+  workflow_dispatch:
+
+concurrency:
+  group: ipset-refresh
+  cancel-in-progress: false
+permissions:
+  contents: read
+
+jobs:
+  refresh:
+    if: github.ref == 'refs/heads/master'
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: master
+          fetch-depth: 0
+      - uses: actions/setup-go@v6
+        with:
+          go-version-file: go.mod
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+      - run: go test ./...
+      - run: scripts/download.sh
+      - run: scripts/build.sh
+      - run: node --test test/*.test.mjs
+      - run: scripts/publish.sh
+
+  pages:
+    needs: refresh
+    if: vars.ENABLE_PAGES == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/checkout@v6
+        with:
+          ref: data
+          path: build/data
+      - run: scripts/pages.sh
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: build/pages
+      - id: deployment
+        uses: actions/deploy-pages@v4
+
+  worker:
+    needs: refresh
+    if: vars.ENABLE_WORKER == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/checkout@v6
+        with:
+          ref: data
+          path: build/data
+      - uses: cloudflare/wrangler-action@v4
+        with:
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          command: deploy

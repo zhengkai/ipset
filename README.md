@@ -1,0 +1,72 @@
+# IPSet
+
+每天抓取五家区域互联网注册机构（RIR）的分配记录，生成分国家和地区的 IPv4、IPv6 CIDR 列表、MMDB 和浏览器与 Worker 共用的二进制索引。
+
+登记地可能与实际使用地不同，尤其是跨国运营商、云服务和 Anycast 地址。详见 [RIR 统计格式](https://www.apnic.net/about-apnic/corporate-documents/documents/resource-guidelines/rir-statistics-exchange-format/)。
+
+## 数据
+
+首次运行 [Refresh](https://github.com/zhengkai/ipset/actions/workflows/refresh.yml) 成功后，可从 [data 分支](https://github.com/zhengkai/ipset/tree/data) 直接下载。以下路径均相对该分支根目录。
+
+| 文件 | 内容 |
+| --- | --- |
+| [ipv4/cn.txt](https://raw.githubusercontent.com/zhengkai/ipset/data/ipv4/cn.txt)、[ipv6/cn.txt](https://raw.githubusercontent.com/zhengkai/ipset/data/ipv6/cn.txt) | 国家和地区代码小写，每行一个 CIDR，按地址升序 |
+| [country.mmdb](https://raw.githubusercontent.com/zhengkai/ipset/data/country.mmdb) | MaxMind DB 格式，保留原项目的 country.iso_code、country.names.zh 和 country.names.en |
+| [ipv4.bin](https://raw.githubusercontent.com/zhengkai/ipset/data/ipv4.bin)、[ipv6.bin](https://raw.githubusercontent.com/zhengkai/ipset/data/ipv6.bin) | 无需解压或反序列化的查询索引 |
+| [manifest.json](https://raw.githubusercontent.com/zhengkai/ipset/data/manifest.json) | UTC 构建时间、连续地址段数、CIDR 数、冲突区间数和索引大小 |
+
+[raw 分支](https://github.com/zhengkai/ipset/tree/raw) 保存 AFRINIC、APNIC、ARIN、LACNIC 和 RIPE NCC 的原始文本。各来源 URL 见 [下载脚本](scripts/download.sh)。分发或使用前请了解各数据源的使用条款。
+
+编译器检查各文件的 IPv4 和 IPv6 汇总行及记录数。IPv4 按起点和数量确定区间，IPv6 按前缀长度确定区间。合并相邻同归属地址后切分成精确 CIDR。未分配、保留或登记地冲突的部分不写入分国列表和 MMDB，查询时返回 XX。
+
+## 在线查询
+
+启用 [GitHub Pages](https://zhengkai.github.io/ipset/) 后可逐个查询，也能一次粘贴最多 1,000 个地址。页面按需加载对应地址族的索引，输入内容留在浏览器内。Pages 和 Worker 可独立启用，配置见 [TODO.md](TODO.md)。
+
+## Worker API
+
+在以下命令中替换 Worker 地址。
+
+```bash
+base=https://ipset.YOUR_SUBDOMAIN.workers.dev
+curl "$base/?ip=8.8.8.8"
+curl "$base/?ip=2001:4860:4860::8888&format=text"
+curl "$base/"
+```
+
+第一条命令的示例响应为
+
+```json
+{"ip":"8.8.8.8","country":"US","name":"美国"}
+```
+
+- 仅接受 GET。默认返回 JSON，`format=text` 只返回两位代码。
+- 省略 `ip` 时，用 Cloudflare 提供的 `CF-Connecting-IP` 查询同一份登记库。IPv4 映射地址按 IPv4 查询。
+- 未知地址返回 HTTP 200 和 `XX`。无效或重复的 IP 参数、非法格式返回 HTTP 400。
+- 允许跨域读取。服务不需要 KV、D1 或 R2。公开接口会消耗账号的 [Workers 请求额度](https://developers.cloudflare.com/workers/platform/limits/)，批量任务推荐在浏览器本地执行。
+
+## 构建与验证
+
+需要 Go 1.25+、Bash、curl、Git、jq、Node.js 24+ 和 ShellCheck。Go 使用 golang.org/x/text 提供 MMDB 中的中英文名称。Worker 和 Pages 没有第三方运行时依赖。
+
+```bash
+test/check.sh                  # 合成快照、查询测试及本地 Git 发布演练
+scripts/download.sh            # 写入 build/raw
+scripts/build.sh               # 写入 build/data
+node --test test/*.test.mjs    # 额外校验全部 CIDR 首尾地址
+node scripts/compare.mjs       # 比较几种表示的大小、gzip 和查询时间
+scripts/pages.sh               # 写入 build/pages，用静态 HTTP 服务器预览
+npx wrangler@4 dev             # 在仓库根目录启动 Worker
+```
+
+若已检出旧版 dist，可用 `scripts/build.sh -legacy tmp/data` 替代下载和编译两步做本地对比。旧版部分 IPv4 掩码无法还原原始数量，这些行会跳过。产物标有 `legacy: true`，发布脚本拒绝发布。
+
+## 二进制格式
+
+每个文件开头 8 字节依次是 ASCII 魔数 `IPS1`、地址族（4 或 6）、地址键字节数以及两个保留零字节。后续记录按起点递增，每条由网络字节序地址键和两个大写 ASCII 代码字节组成。
+
+IPv4 键为 4 字节。IPv6 区间全部对齐到 /64 时只存高 8 字节，任一边界无法表示时全表用 16 字节。二分查找小于等于目标的最后一个起点。空洞起点写 XX，首条记录之前也返回 XX。参考实现见 [web/ip.mjs](web/ip.mjs)，测量见 [存储比较](think/worker/2027-01-01.md)。
+
+## 自动更新
+
+master 上的 [Refresh 工作流](.github/workflows/refresh.yml) 每天 UTC 00:16（北京时间 08:16）计划运行，也支持手动触发。下载、编译或测试失败时不会推送数据。发布使用原子推送和远端版本校验。raw 保留最近 10 个有变化的快照，data 始终只有一个根提交。请勿在这两个分支保存手工修改。

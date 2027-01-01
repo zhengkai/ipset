@@ -1,0 +1,64 @@
+#!/usr/bin/env bash
+# Run from the root of the master checkout. Never check out an output branch.
+set -euo pipefail
+[[ $(git branch --show-current) == master ]] || { echo 'Expected master' >&2; exit 1; }
+jq -e '.legacy == false and .ipv4.ranges > 0 and .ipv6.ranges > 0' build/data/manifest.json >/dev/null
+for file in build/raw/{apnic,afrinic,arin,lacnic,ripencc}.txt build/data/{ipv4.bin,ipv6.bin,country.mmdb}; do
+  test -s "$file"
+done
+
+work=$(mktemp -d)
+trap 'rm -rf "$work"' EXIT
+export GIT_INDEX_FILE="$work/index"
+export GIT_AUTHOR_NAME="github-actions[bot]" GIT_AUTHOR_EMAIL="41898282+github-actions[bot]@users.noreply.github.com"
+export GIT_COMMITTER_NAME="$GIT_AUTHOR_NAME" GIT_COMMITTER_EMAIL="$GIT_AUTHOR_EMAIL"
+stamp=$(date -u +'%F %T UTC')
+git ls-remote --heads origin refs/heads/raw refs/heads/data >"$work/refs"
+args=()
+refs=()
+
+# Reparent the nine newest snapshots when pruning; preserve dates and messages.
+raw_parent() {
+  local tip=$1 parent="" id
+  local -a parents=()
+  git rev-list --max-count=10 "$tip" >"$work/history"
+  if [[ $(wc -l <"$work/history") -lt 10 ]]; then
+    echo "$tip"
+    return
+  fi
+  while read -r id; do
+    parent=$(git show -s --format=%B "$id" |
+      GIT_AUTHOR_DATE=$(git show -s --format=%aI "$id") \
+      GIT_COMMITTER_DATE=$(git show -s --format=%cI "$id") \
+      git commit-tree "$id^{tree}" "${parents[@]}")
+    parents=(-p "$parent")
+  done < <(head -n 9 "$work/history" | tac)
+  echo "$parent"
+}
+
+for branch in raw data; do
+  ref="refs/heads/$branch"
+  old=$(awk -v ref="$ref" '$2==ref {print $1}' "$work/refs")
+  if [[ -n "$old" ]]; then
+    git fetch --quiet --no-tags origin "$ref"
+    [[ $(git rev-parse FETCH_HEAD) == "$old" ]] || exit 1
+  fi
+  git read-tree --empty
+  git --work-tree="$PWD/build/$branch" add --force --all -- .
+  tree=$(git write-tree)
+  if [[ -n "$old" && "$tree" == "$(git rev-parse "$old^{tree}")" ]]; then
+    echo "$branch unchanged"
+    continue
+  fi
+  parents=()
+  if [[ $branch == raw && -n "$old" ]]; then
+    base=$(raw_parent "$old")
+    parents=(-p "$base")
+  fi
+  commit=$(git commit-tree "$tree" "${parents[@]}" -m "chore: refresh $branch $stamp")
+  args+=("--force-with-lease=$ref:$old")
+  refs+=("$commit:$ref")
+done
+if ((${#refs[@]})); then
+  git push --atomic "${args[@]}" origin "${refs[@]}"
+fi

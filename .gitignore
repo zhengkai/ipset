@@ -1,1 +1,4 @@
 /tmp
+/build
+/.wrangler
+/node_modules

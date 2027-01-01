@@ -1,0 +1,84 @@
+import {test} from "node:test"
+import assert from "node:assert/strict"
+import {readFileSync, readdirSync, existsSync} from "node:fs"
+import {parseIP, openIndex} from "../web/ip.mjs"
+import {handler} from "../worker/api.mjs"
+
+test("strict IPv4, IPv6, mapped addresses", () => {
+  assert.deepEqual(parseIP("255.255.255.255"), [0xffffffff])
+  assert.deepEqual(parseIP("::"), [0, 0, 0, 0])
+  assert.deepEqual(parseIP("2001:DB8::ffff:1"), [0x20010db8, 0, 0, 0xffff0001])
+  assert.deepEqual(parseIP("::ffff:8.8.8.8"), [0x08080808])
+  assert.deepEqual(parseIP("64:ff9b::8.8.8.8"), [0x0064ff9b, 0, 0, 0x08080808])
+  for (const s of ["", "1", "1.1.1", "256.0.0.0", "01.1.1.1", "01.1.1.-1", ":::", "::1::",
+    ":::2", "1:2:3:4:5:6:7:8::", "fe80::1%en0", "1:2:3:4:5:6:7:8:", "::ffff:1.2.3", "abcd::g"]) {
+    assert.equal(parseIP(s), null, s)
+  }
+})
+
+function sample(family, width, entries) {
+  const data = Buffer.alloc(8 + entries.length * (width + 2))
+  data.write("IPS1")
+  data[4] = family
+  data[5] = width
+  entries.forEach(([ip, cc], i) => {
+    const offset = 8 + (width + 2) * i
+    const words = parseIP(ip)
+    for (let k = 0; k < width; k += 4) data.writeUInt32BE(words[k / 4], offset + k)
+    data.write(cc, offset + width)
+  })
+  return openIndex(data.buffer, family)
+}
+
+const v4 = sample(4, 4, [["8.8.8.0", "US"], ["8.8.9.0", "XX"], ["255.255.255.255", "CN"]])
+const v6 = sample(6, 8, [["2001:db8::", "JP"], ["2001:db8:0:1::", "XX"]])
+test("lookup includes both bounds and excludes gaps", () => {
+  assert.equal(v4(parseIP("8.8.7.255")), "XX")
+  assert.equal(v4(parseIP("8.8.8.0")), "US")
+  assert.equal(v4(parseIP("8.8.8.255")), "US")
+  assert.equal(v4(parseIP("8.8.9.0")), "XX")
+  assert.equal(v4(parseIP("255.255.255.255")), "CN")
+  assert.equal(v6(parseIP("2001:db8::ffff:ffff:ffff:ffff")), "JP")
+  assert.equal(v6(parseIP("2001:db8:0:1::")), "XX")
+  const fine = sample(6, 16, [["2001:db8::1","CN"],["2001:db8::2","XX"]])
+  assert.equal(fine(parseIP("2001:db8::1")), "CN")
+  assert.equal(fine(parseIP("2001:db8::2")), "XX")
+  assert.throws(() => openIndex(new ArrayBuffer(12), 4))
+})
+
+test("Worker contract", async () => {
+  const fetch = handler(v4, v6)
+  const call = (path, options) => fetch(new Request("https://localhost/" + path, options))
+  const response = call("?ip=8.8.8.8")
+  assert.deepEqual(await response.json(), {ip:"8.8.8.8",country:"US",name:"美国"})
+  assert.equal(response.headers.get("cache-control"), "no-store")
+  assert.equal(await call("?format=text", {headers:{"CF-Connecting-IP":"2001:db8::4"}}).text(), "JP")
+  assert.equal(await call("?ip=10.0.0.1&format=text").text(), "XX")
+  for (const path of ["", "?ip=", "?ip=8.8.8.8&ip=::", "?ip=x", "?ip=::&format=bad"]) {
+    assert.equal(call(path).status, 400)
+  }
+  assert.equal(call("", {method:"POST"}).status, 405)
+  assert.equal(call("favicon.ico").status, 404)
+})
+
+const dir = process.env.IPSET_DATA ?? "build/data"
+for (const family of [4,6]) {
+  const path = dir + "/ipv" + family
+  test("compiled index matches both ends of every IPv" + family + " CIDR", {skip: !existsSync(dir)}, () => {
+    const data = readFileSync(path + ".bin")
+    const lookup = openIndex(data.buffer.slice(data.byteOffset, data.byteOffset + data.length), family)
+    let count = 0
+    for (const file of readdirSync(path)) {
+      const cc = file.slice(0, 2).toUpperCase()
+      for (const line of readFileSync(path + "/" + file,"utf8").trim().split("\n")) {
+        const [ip,bits] = line.split("/")
+        const key = parseIP(ip)
+        assert.equal(lookup(key), cc, line)
+        const end = key.map((word,i) => word + 2 ** Math.min(32, Math.max(0, (i+1)*32 - bits)) - 1)
+        assert.equal(lookup(end), cc, line)
+        count++
+      }
+    }
+    assert.ok(count > 0)
+  })
+}

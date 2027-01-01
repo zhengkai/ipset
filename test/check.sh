@@ -1,0 +1,26 @@
+#!/usr/bin/env bash
+set -euo pipefail
+cd "$(dirname "$0")/.."
+go test ./...
+go vet ./...
+shellcheck scripts/*.sh test/*.sh
+test/publish.sh
+stage=$(mktemp -d)
+trap 'rm -rf "$stage"' EXIT
+mkdir "$stage/raw"
+i=0
+for name in afrinic apnic arin lacnic ripencc; do
+  i=$((i+1))
+  cat >"$stage/raw/$name.txt" <<RAW
+2|$name|123|3|20261231|20261231|+0000
+$name|*|ipv4|*|2|summary
+$name|*|ipv6|*|1|summary
+$name|CN|ipv4|10.0.$i.3|10|20261231|assigned
+$name||ipv4|10.0.$i.13|1|20261231|reserved
+$name|US|ipv6|2001:db8:$i::|48|20261231|allocated|ext
+RAW
+done
+go run ./cmd/ipset -raw "$stage/raw" -out "$stage/data"
+IPSET_DATA="$stage/data" node --test test/*.test.mjs
+node --check web/app.mjs
+node --check worker/index.mjs
