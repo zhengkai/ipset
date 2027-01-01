@@ -1,0 +1,181 @@
+name: Refresh
+on:
+  schedule:
+    - cron: '16 0 * * *'
+  workflow_dispatch:
+    inputs:
+      redeploy:
+        description: Deploy enabled services even if their inputs are unchanged
+        type: boolean
+        default: false
+  push:
+    branches: [master]
+    paths:
+      - 'web/**'
+      - 'worker/**'
+      - 'data/README.md'
+      - 'wrangler.toml'
+      - 'plugins/**'
+      - 'internal/**'
+      - 'cmd/**'
+      - 'scripts/download.sh'
+      - 'scripts/build.sh'
+      - 'scripts/pages.sh'
+      - 'scripts/publish.sh'
+      - '.github/**'
+
+concurrency:
+  group: ipset-refresh
+  cancel-in-progress: false
+permissions:
+  contents: read
+
+jobs:
+  refresh:
+    if: github.ref == 'refs/heads/master' || github.ref == 'refs/heads/data'
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    permissions:
+      contents: write
+    outputs:
+      code: ${{ steps.code.outputs.sha }}
+      pages: ${{ steps.publish.outputs.pages }}
+      worker: ${{ steps.publish.outputs.indexes == 'true' || steps.data.outputs.worker == 'true' }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: master
+          fetch-depth: 0
+      - id: code
+        run: echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+      - name: Select published inputs for code changes
+        id: data
+        if: github.event_name == 'push'
+        env:
+          BEFORE: ${{ github.event.before }}
+        run: |
+          if git cat-file -e refs/remotes/origin/data:manifest.json 2>/dev/null &&
+             git diff --quiet "$BEFORE" HEAD -- cmd/providers internal plugins scripts/download.sh; then
+            if git cat-file -e refs/remotes/origin/data:bin/asn6.bin 2>/dev/null &&
+               git cat-file -e refs/remotes/origin/data:providers/ipset-providers.zip 2>/dev/null &&
+               git diff --quiet refs/remotes/origin/data HEAD -- .github &&
+               git diff --quiet "$BEFORE" HEAD -- cmd/ipset scripts/build.sh data/README.md; then
+              echo "reuse=true" >> "$GITHUB_OUTPUT"
+            elif git show-ref --verify --quiet refs/remotes/origin/raw; then
+              echo "recompile=true" >> "$GITHUB_OUTPUT"
+            fi
+          else
+            echo "Rebuilding the country and provider indexes."
+          fi
+          if ! git diff --quiet "$BEFORE" HEAD -- worker wrangler.toml web/ip.mjs; then
+            echo "worker=true" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/setup-go@v6
+        if: steps.data.outputs.reuse != 'true'
+        with:
+          go-version-file: go.mod
+          cache-dependency-path: go.mod
+      - uses: actions/setup-node@v6
+        if: steps.data.outputs.reuse != 'true'
+        with:
+          node-version: 24
+      - name: Build and validate the snapshot
+        if: steps.data.outputs.reuse != 'true'
+        env:
+          RECOMPILE: ${{ steps.data.outputs.recompile }}
+        run: |
+          go test ./...
+          if [[ "$RECOMPILE" == true ]]; then
+            mkdir -p build/raw
+            git archive refs/remotes/origin/raw | tar -x -C build/raw
+          else
+            scripts/download.sh
+          fi
+          previous=()
+          if git cat-file -e refs/remotes/origin/data:manifest.json 2>/dev/null; then
+            mkdir -p build/previous
+            git archive refs/remotes/origin/data ':(glob)**/*.bin' manifest.json | tar -x -C build/previous
+            previous=(-previous build/previous)
+          fi
+          scripts/build.sh "${previous[@]}"
+          node --test test/*.test.mjs
+      - name: Publish changed snapshots
+        id: publish
+        env:
+          REUSE: ${{ steps.data.outputs.reuse }}
+        run: |
+          if [[ "$REUSE" == true ]]; then
+            scripts/publish.sh --pages-only
+          else
+            scripts/publish.sh
+          fi
+
+  site:
+    needs: refresh
+    if: vars.ENABLE_PAGES != 'false' && (needs.refresh.outputs.pages == 'true' || inputs.redeploy == true)
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+    outputs:
+      enabled: ${{ steps.config.outputs.enabled }}
+    steps:
+      - name: Publish the pages branch using the configured Pages source
+        id: config
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          status=$(curl -sS -o "$RUNNER_TEMP/pages.json" -w '%{http_code}' \
+            -H "Authorization: Bearer $GH_TOKEN" "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/pages")
+          case "$status" in
+            200) source=$(jq -r .build_type "$RUNNER_TEMP/pages.json") ;;
+            404) source=disabled ;;
+            *) echo "::error::Pages settings request failed (HTTP $status)"; exit 1 ;;
+          esac
+          if [[ "$source" == workflow ]]; then
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
+          elif [[ "$source" == legacy ]] && jq -e '.source.branch == "pages" and .source.path == "/"' "$RUNNER_TEMP/pages.json" >/dev/null; then
+            # A push with GITHUB_TOKEN does not trigger a Pages build.
+            gh api --method POST "repos/$GITHUB_REPOSITORY/pages/builds"
+          else
+            echo "::notice::Choose Deploy from a branch → pages → / (root) in Settings → Pages."
+          fi
+
+  pages:
+    needs: site
+    if: needs.site.outputs.enabled == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: pages
+          persist-credentials: false
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: .
+      - id: deployment
+        uses: actions/deploy-pages@v4
+
+  worker:
+    needs: refresh
+    if: vars.ENABLE_WORKER == 'true' && (needs.refresh.outputs.worker == 'true' || inputs.redeploy == true)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ needs.refresh.outputs.code }}
+      - uses: actions/checkout@v6
+        with:
+          ref: data
+          path: build/data
+      - uses: cloudflare/wrangler-action@v4
+        with:
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          command: deploy
