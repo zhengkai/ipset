@@ -25,7 +25,7 @@ function get(key) {
 globalThis.document = {querySelector: get, querySelectorAll: () => [], createElement: element}
 let copied
 Object.defineProperty(navigator, "clipboard", {value:{writeText: async text => { copied = text }}})
-const files = [], requests = []
+const files = [], requests = [], visitors = []
 const read = path => readFileSync(process.argv[2] + "/" + path)
 const buffer = path => Uint8Array.from(read(path)).buffer
 const {openIndex, openProviders} = await import("../web/ip.mjs")
@@ -39,6 +39,10 @@ let release
 const slow = new Promise(resolve => { release = resolve })
 let delay = slow, offline = false
 globalThis.fetch = async (path, options) => {
+  if (String(path) === endpoint && !options.body) {
+    visitors.push(new Request(path, options))
+    return worker(new Request(path, {headers:{"CF-Connecting-IP":"10.0.1.3"}}))
+  }
   if (String(path).startsWith(endpoint)) {
     requests.push(new Request(path, options))
     if (offline) throw new Error("offline")
@@ -50,6 +54,16 @@ globalThis.fetch = async (path, options) => {
   return new Response(read(path))
 }
 await import("../web/app.mjs")
+await new Promise(resolve => setImmediate(resolve))
+assert.equal(visitors.length, 1)
+assert.equal(visitors[0].credentials, "omit")
+assert.equal(visitors[0].referrerPolicy, "no-referrer")
+assert.equal(get("#ip").value, "10.0.1.3")
+assert.equal(get("#lookup").disabled, false)
+assert.equal(JSON.parse(get("#json").textContent).provider, "aws")
+assert.equal(get("#result-title").textContent, "我的公网 IP")
+get("#clear").onclick()
+assert.equal(get("#lookup").disabled, true)
 assert.deepEqual(files, ["./manifest.json"])
 const submit = () => get("form").onsubmit({preventDefault() {}})
 const rows = () => get("tbody").children.map(row => row.children.map(c => c.textContent))
@@ -207,4 +221,21 @@ assert.deepEqual(JSON.parse(get("#json").textContent), escaped)
 for (const type of ["key","string","literal","number"]) {
   assert.ok(get("#json").children.some(el => el.className === "json-" + type))
 }
-console.log("Pages cold/warm, offline, local-only, cancellation and batch tests passed")
+// A delayed visitor response must not refill a field after the user edited
+// and then erased it, even if a fetch implementation ignores cancellation.
+get("#single").onclick()
+get("#clear").onclick()
+let finish
+globalThis.fetch = (path, options) => String(path) === endpoint
+  ? new Promise(resolve => { finish = resolve }) : network(path, options)
+await import("../web/app.mjs?delayed")
+get("#ip").value = "8.8.8.8"
+get("form").oninput()
+get("#ip").value = ""
+get("form").oninput()
+finish(Response.json({ip:"1.2.3.4", country:"US"}))
+await new Promise(resolve => setImmediate(resolve))
+assert.equal(get("#ip").value, "")
+assert.equal(get("#lookup").disabled, true)
+assert.equal(get("#result").hidden, true)
+console.log("Pages visitor, cold/warm, offline, local-only, cancellation and batch tests passed")

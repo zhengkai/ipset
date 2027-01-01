@@ -10,10 +10,18 @@ const types = {".html":"text/html", ".css":"text/css", ".svg":"image/svg+xml",
   ".txt":"text/plain", ".zip":"application/zip"}
 const server = createServer((req, res) => {
   const path = req.url
+  if (path === "/visitor.json") {
+    res.writeHead(200, {"Content-Type":types[".json"]})
+    return res.end(JSON.stringify({ip:"2001:db8:1::1", country:"US"}))
+  }
   if (!/^\/(providers\/)?[\w.-]+$/.test(path) || !types[extname(path)]) return res.writeHead(404).end()
   const dir = path === "/browser.html" ? "test" : /\.(bin|json|zip|txt)$/.test(path) ? process.argv[2] : "web"
   try {
-    const data = readFileSync(dir + path)
+    let data = readFileSync(dir + path)
+    if (path === "/index.html") {
+      data = data.toString().replace('data-worker="https://ipset.9farm.com/"',
+        'data-worker="http://127.0.0.1:' + server.address().port + '/visitor.json"')
+    }
     res.writeHead(200, {"Content-Type":types[extname(path)], "Content-Security-Policy":"connect-src 'self'"})
     res.end(data)
   } catch {

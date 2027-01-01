@@ -22,6 +22,28 @@ function index(key) {
   return pending.get(key)
 }
 
+async function request(url, signal, body) {
+  const options = {signal, credentials: "omit", referrerPolicy: "no-referrer", cache: "no-store"}
+  if (body) {
+    options.method = "POST"
+    options.body = JSON.stringify(body)
+  }
+  const response = await fetch(url, options)
+  if (!response.ok) throw new Error("Worker unavailable")
+  return response.json()
+}
+
+function validResult(row) {
+  return row && /^[A-Z]{2}$/.test(row.country) && !("name" in row) &&
+    (!row.provider || row[row.provider])
+}
+
+export async function visitor(endpoint, signal) {
+  const row = await request(new URL(endpoint), signal)
+  if (!validResult(row) || typeof row.ip !== "string" || !parseIP(row.ip)) throw new Error("Invalid visitor IP")
+  return row
+}
+
 async function remote(endpoint, addresses, signal) {
   const results = []
   // A local win cancels this request and stops any remaining batches.
@@ -29,19 +51,11 @@ async function remote(endpoint, addresses, signal) {
     signal.throwIfAborted()
     const ips = addresses.slice(i, i + 100)
     const url = new URL(endpoint)
-    const options = {signal, credentials: "omit", referrerPolicy: "no-referrer"}
     if (ips.length === 1) url.searchParams.set("ip", ips[0])
-    else {
-      options.method = "POST"
-      options.body = JSON.stringify({ips})
-    }
-    const response = await fetch(url, options)
-    if (!response.ok) throw new Error("Worker unavailable")
-    const data = await response.json()
+    const data = await request(url, signal, ips.length === 1 ? null : {ips})
     const rows = ips.length === 1 ? [data] : data.results
     if (!Array.isArray(rows) || rows.length !== ips.length || rows.some((r, j) =>
-      r.ip !== ips[j] || !/^[A-Z]{2}$/.test(r.country) || "name" in r ||
-      (r.provider && !r[r.provider]))) throw new Error("Invalid Worker result")
+      !validResult(r) || r.ip !== ips[j])) throw new Error("Invalid Worker result")
     results.push(...rows)
   }
   return results

@@ -33,7 +33,8 @@ svg { width:19px; height:19px }
 ::placeholder { font:15px system-ui; color:#7789a3 }
 #ip:focus,textarea:focus { outline:3px solid #e0ebff; border-color:var(--blue) }
 [type=submit] { justify-content:center; align-self:flex-end; gap:8px; height:57px; width:128px; color:white; background:var(--blue); border-radius:9px; font-weight:600; font-size:16px }
-[type=submit]:hover { color:white; background:#1046b4 }
+[type=submit]:enabled:hover { color:white; background:#1046b4 }
+[type=submit]:disabled { color:#596575; background:#e1e5ea; cursor:not-allowed }
 .examples { gap:8px 14px; flex-wrap:wrap; font-size:13px; color:var(--muted) }
 .examples button { font:13px var(--mono); background:#f2f6fc; border-radius:5px; padding:4px 8px }
 .info { margin:38px 4px }

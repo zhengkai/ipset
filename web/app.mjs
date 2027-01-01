@@ -1,8 +1,9 @@
-import {query} from "./query.mjs"
+import {query, visitor} from "./query.mjs"
 import {clearPreview, showPreview} from "./preview.mjs"
 
 const $ = selector => document.querySelector(selector)
 const input = $("#ip"), area = $("textarea")
+const placeholder = input.placeholder
 const result = $("#result"), message = $("#message")
 const names = new Intl.DisplayNames(["en"], {type:"region"})
 let active
@@ -31,29 +32,35 @@ function setLoading(loading) {
   message.textContent = loading ? "正在查询…" : ""
 }
 
+function updateButton() {
+  $("#lookup").disabled = !field.value.trim()
+}
+
 function cancelQuery() {
   active?.abort()
   revision++
+  input.placeholder = placeholder
+  updateButton()
   setLoading(false)
   $("#result-title").textContent = "上次结果"
   $("#copy").textContent = "复制结果"
 }
 
 function mode(batch) {
+  field = batch ? area : input
   cancelQuery()
   input.hidden = batch
   area.hidden = !batch
   $("#single").setAttribute("aria-pressed", !batch)
   $("#batch").setAttribute("aria-pressed", batch)
-  field = batch ? area : input
   field.focus()
 }
 
 $("#single").onclick = () => mode(false)
 $("#batch").onclick = () => mode(true)
 $("#clear").onclick = () => {
-  cancelQuery()
   field.value = ""
+  cancelQuery()
   result.hidden = true
   $("tbody").replaceChildren()
   $("#copy").onclick = null
@@ -97,7 +104,10 @@ $("form").onsubmit = async event => {
     }
     return
   }
-  if (id !== revision) return
+  if (id === revision) render(addresses, answers, "查询结果")
+}
+
+function render(addresses, answers, title) {
   const rows = answers.map((row, i) => {
     if (!row) return [addresses[i], "Invalid IP", "—", ""]
     const code = row.country
@@ -110,7 +120,7 @@ $("form").onsubmit = async event => {
     for (const value of row) tr.insertCell().textContent = value
   }
   setLoading(false)
-  $("#result-title").textContent = "查询结果"
+  $("#result-title").textContent = title
   const invalid = rows.filter(row => row[2] === "—").length
   const unknown = rows.filter(row => row[2] === "XX").length
   $("#summary").textContent = field === area
@@ -128,6 +138,34 @@ $("form").onsubmit = async event => {
     }
   }
 }
+
+// The no-parameter response already contains a complete result. Don't load
+// indexes or send the detected address back in a second request.
+async function showVisitor() {
+  const endpoint = $("form").dataset.worker
+  if (!endpoint || input.value || $("#local-only").checked) return
+  const controller = new AbortController()
+  active = controller
+  const timeout = setTimeout(() => controller.abort(), 8000)
+  input.placeholder = "正在获取公网 IP…"
+  let row
+  try {
+    row = await visitor(endpoint, controller.signal)
+  } catch {
+    // Detection is optional. Manual and local queries are still available.
+    return
+  } finally {
+    clearTimeout(timeout)
+    input.placeholder = placeholder
+  }
+  if (controller.signal.aborted || input.value || $("#local-only").checked) return
+  input.value = row.ip
+  updateButton()
+  render([row.ip], [row], "我的公网 IP")
+}
+
+updateButton()
+showVisitor()
 
 fetch("./manifest.json").then(r => r.json()).then(data => {
   if (data.legacy) $("#providers").hidden = true

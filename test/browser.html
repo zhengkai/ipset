@@ -16,7 +16,8 @@ const win = frame.contentWindow
 const nativeFetch = win.fetch.bind(win)
 let sent = false
 win.fetch = (url, options) => {
-  if (new URL(url, win.location).origin !== location.origin) {
+  const target = new URL(url, win.location)
+  if (target.origin !== location.origin || target.pathname === "/visitor.json") {
     sent = true
     throw new Error("Unexpected external query")
   }
@@ -33,6 +34,18 @@ async function submit(field, value) {
   return [...page.querySelectorAll("tbody tr")].map(row => [...row.cells].map(c => c.textContent))
 }
 try {
+  const button = get("#lookup")
+  while (get("#result").hidden) await new Promise(resolve => setTimeout(resolve, 20))
+  check(!button.disabled && get("#ip").value === "2001:db8:1::1", "Missing visitor address")
+  check(JSON.parse(get("#json").textContent).ip === get("#ip").value, "Missing visitor details")
+  check(!win.performance.getEntriesByType("resource").some(r => r.name.endsWith(".bin")),
+    "Visitor lookup fetched an index")
+  const enabledColor = win.getComputedStyle(button).backgroundColor
+  get("#clear").click()
+  check(button.disabled && win.getComputedStyle(button).backgroundColor !== enabledColor, "Clear left button active")
+  get("#ip").value = "   "
+  get("#ip").dispatchEvent(new win.Event("input", {bubbles:true}))
+  check(button.disabled, "Whitespace enabled search")
   get("#local-only").click()
   const single = await submit("#ip", "192.0.2.1")
   check(single[0][3].includes("OpenAI"), "Missing OpenAI label")
@@ -56,6 +69,10 @@ try {
     const updated = await next
     check(!result.inert && updated[0][0] === get("#ip").value, "New result missing")
   }
+  get("#batch").click()
+  check(button.disabled, "Empty batch enabled search")
+  get("#single").click()
+  check(!button.disabled, "Switching back lost single query")
   get("#batch").click()
   const rows = await submit("textarea", "10.0.1.4 2001:db8:1::1 127.0.0.1 invalid 198.51.100.128 192.0.2.1")
   check(rows.map(row => row[2]).join() === "CN,US,XX,—,XX,XX", "Wrong country results")
@@ -98,6 +115,7 @@ try {
   }
   get("#clear").click()
   check(get("#result").hidden, "Clear did not hide results")
+  check(button.disabled, "Batch clear left button active")
   document.querySelector("output").textContent = "Passed"
 } catch (err) {
   document.querySelector("output").textContent = String(err)
