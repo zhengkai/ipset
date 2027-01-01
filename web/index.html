@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#f5f8fc">
-  <meta name="description" content="在线查询 IPv4 和 IPv6 地址登记的国家或地区。支持批量查询，识别云服务商、OpenAI 请求出口及部分网络的路由来源。">
+  <meta name="description" content="查询 IP 地址的登记国家或地区、运营商和云服务商。支持批量查询和网段下载。">
   <title>IPSet · IP 归属查询</title>
   <link rel="stylesheet" href="./style.css">
   <script type="module" src="./app.mjs"></script>
@@ -22,7 +22,7 @@
     <div class="intro">
       <div class="eyebrow">IP ADDRESS LOOKUP</div>
       <h1>IP 归属查询</h1>
-      <p>输入 IPv4 或 IPv6 地址，查看登记的国家或地区及网络服务商。</p>
+      <p>查看 IP 地址的登记国家或地区、运营商和云服务商。</p>
     </div>
     <section class="panel" aria-label="查询">
       <form data-worker="https://ipset.9farm.com/">
@@ -39,9 +39,9 @@
           <button type="submit"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>查询</button>
         </div>
         <div class="examples">试一试<button type="button">8.8.8.8</button><button type="button">18.192.0.1</button><button type="button">2606:4700::1</button><button type="button">101.6.6.6</button></div>
-        <small class="notice">本地地址库加载期间，查询的有效 IP 会发送给 Cloudflare Worker。勾选“仅本地查询”可关闭发送。</small>
+        <small class="notice">如不想上传所查的 IP，请勾选“仅本地查询”。</small>
       </form>
-      <noscript>请启用 JavaScript，以便浏览器在本地查询地址库。</noscript>
+      <noscript>请启用 JavaScript 后再查询。</noscript>
       <div class="feedback"><div id="message" role="status"></div></div>
       <div id="result" hidden>
         <div class="row">
@@ -88,16 +88,16 @@
       <div class="metrics">
         <div>IPv4 地址段<strong id="ipv4">—</strong></div>
         <div>IPv6 地址段<strong id="ipv6">—</strong></div>
-        <div>区域互联网注册机构<strong>5</strong></div>
+        <div>可下载的 IP 列表<strong id="list-count">—</strong></div>
       </div>
-      <p>地址库每天自动更新，首次查询时按需加载。数据来自 AFRINIC、APNIC、ARIN、LACNIC 和 RIPE NCC 的分配记录。登记地可能与实际使用地不同。未分配或登记信息冲突的地址显示为未知（XX）。</p>
+      <p>数据每日更新。登记地可能与实际使用地不同，XX 表示登记地未知。</p>
     </section>
     <section class="downloads" id="providers" aria-labelledby="providers-title">
       <div class="row">
         <h2 id="providers-title">厂商与运营商 IP 列表</h2>
         <a class="bundle" href="./providers/ipset-providers.zip" download>全部下载 · ZIP</a>
       </div>
-      <p>每家一份 TXT，每行一个 CIDR。相邻网段已合并，按 IPv4、IPv6 顺序排列。OpenAI 请求出口可能与云厂商网段重叠。</p>
+      <p>每行一个网段（CIDR）。同一 IP 可能出现在多份列表中。</p>
       <ul>
         <li>
           <div><b>AWS</b><small id="count-aws"></small></div>
@@ -125,8 +125,8 @@
           <a href="./providers/openai.txt" download aria-label="下载 OpenAI TXT">下载 TXT</a>
         </li>
       </ul>
-      <h3>按路由识别的网络</h3>
-      <p>以下列表从 <a href="https://ris.ripe.net/docs/ris-whois/">RIPE NCC 的 RIS 路由快照 ↗</a> 提取，仅覆盖所列 ASN 的部分网络。点击 ASN 可查看官方登记。</p>
+      <h3>其他网络</h3>
+      <p>以下列表根据 <a href="https://ris.ripe.net/docs/ris-whois/">RIPE RIS 路由数据 ↗</a> 整理，可能不完整。</p>
       <ul>
         <li>
           <div><b>Netflix</b><small id="count-netflix"></small></div>
@@ -145,7 +145,7 @@
         </li>
       </ul>
       <h3 id="china-networks">中国运营商与科研网络</h3>
-      <p>仅统计登记代码为 CN 且 RIPE RIS 路由来源明确的地址。下方列出代表性 ASN 的 APNIC 登记，<a href="https://github.com/zhengkai/ipset/blob/master/plugins/ris/china.go">查看完整 ASN 清单 ↗</a>。路由来源不能确定用户位置或接入套餐。</p>
+      <p>仅包含登记地为中国且能识别所属网络的地址。<a href="https://github.com/zhengkai/ipset/blob/master/plugins/ris/china.go">查看识别范围 ↗</a></p>
       <ul>
         <li>
           <div><b>China Telecom · 中国电信</b><small id="count-china-telecom"></small></div>
@@ -183,7 +183,7 @@
           <a href="./providers/chinabtn.txt" download aria-label="下载 CHINABTN TXT">下载 TXT</a>
         </li>
       </ul>
-      <a href="https://github.com/zhengkai/ipset/tree/data">分国地址段、MMDB 和查询索引 ↗</a>
+      <a href="https://github.com/zhengkai/ipset/tree/data">按国家或地区下载网段及其他数据 ↗</a>
     </section>
   </main>
 </body>

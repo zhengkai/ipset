@@ -9,8 +9,7 @@ let active
 let field = input, revision = 0
 
 function routeLabel(details) {
-  return [details.asn && "AS" + details.asn, details.asns?.map(n => "AS" + n).join(", "), details.source]
-    .filter(Boolean).join(" · ")
+  return details.asn ? "AS" + details.asn : details.asns?.map(n => "AS" + n).join(", ")
 }
 
 function providerLabel(row) {
@@ -132,7 +131,9 @@ $("form").onsubmit = async event => {
 
 fetch("./manifest.json").then(r => r.json()).then(data => {
   if (data.legacy) $("#providers").hidden = true
-  for (const [name, counts] of Object.entries(data.providers?.lists ?? {})) {
+  const lists = Object.entries(data.providers?.lists ?? {})
+  $("#list-count").textContent = lists.length
+  for (const [name, counts] of lists) {
     const label = $("#count-" + name)
     if (label) label.textContent = ["ipv4", "ipv6"].filter(k => counts[k])
       .map(k => "IPv" + k.at(-1) + " " + counts[k].toLocaleString("en-US") + " 段").join(" · ")
@@ -141,5 +142,5 @@ fetch("./manifest.json").then(r => r.json()).then(data => {
     $("#" + key).textContent = data[key].ranges.toLocaleString("zh-CN")
   }
   $("#updated").textContent = data.legacy ? "旧版测试快照" :
-    "生成于 " + new Date(data.updated).toLocaleString("zh-CN", {dateStyle:"medium", timeStyle:"short"})
+    "更新于 " + new Date(data.updated).toLocaleString("zh-CN", {dateStyle:"medium", timeStyle:"short"})
 }).catch(() => { $("#updated").textContent = "统计信息加载失败" })

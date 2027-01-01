@@ -66,6 +66,8 @@ try {
   check(!sent, "Local mode sent a query")
   const downloads = [...page.querySelectorAll("#providers a[download]")]
   check(downloads.length === 16, "Expected fifteen files and one ZIP")
+  check(get("#list-count").textContent === "15", "Wrong download count")
+  check(!page.body.innerText.includes("Worker"), "Deployment details in visitor text")
   check(!win.performance.getEntriesByType("resource").some(r => r.name.includes("/providers/")),
     "Query loaded a download")
   check(get("#count-aws").textContent.includes("IPv4"), "Missing download counts")

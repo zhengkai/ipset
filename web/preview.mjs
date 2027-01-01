@@ -52,7 +52,7 @@ export function showPreview(answers, batch, endpoint) {
   $("#api-pager").hidden = pages === 1
   $("#api-method").textContent = batch ? "POST" : "GET"
   $("#api-note").textContent = (answers.length !== rows.length ? "已跳过格式错误的地址。" : "") +
-    (pages > 1 ? "每组最多 100 个地址。" : "") + "示例由当前结果生成。执行命令会把 IP 发送给 Worker。"
+    (pages > 1 ? "每组最多 100 个地址。" : "") + "运行命令会将 IP 发送到服务器。"
 
   function render(page) {
     const group = rows.slice(page * batchSize, (page + 1) * batchSize)
