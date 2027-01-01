@@ -4,6 +4,7 @@ cd "$(dirname "$0")/.."
 go test ./...
 go vet ./...
 shellcheck scripts/*.sh test/*.sh
+test/download.sh
 test/publish.sh
 stage=$(mktemp -d)
 trap 'rm -rf "$stage"' EXIT
