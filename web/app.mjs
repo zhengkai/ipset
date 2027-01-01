@@ -12,11 +12,13 @@ let active
 let field = input, revision = 0
 
 function routeLabel(details) {
-  return details.asn ? "AS" + details.asn : details.asns?.map(n => "AS" + n).join(", ")
+  // Top-level origins are objects, while provider details use numeric IDs.
+  const origins = details.asn ? [details.asn] : details.asns
+  return origins?.map(origin => "AS" + (origin.number ?? origin)).join(", ")
 }
 
 function providerLabel(row) {
-  const isp = row.isp ? row.isp.name + " · " + routeLabel(row.isp) : ""
+  const isp = row.isp ? [row.isp.name, routeLabel(row)].filter(Boolean).join(" · ") : ""
   if (!row.provider) return isp
   const details = row[row.provider]
   const region = details.region ?? details.regions?.join(", ")
@@ -81,6 +83,13 @@ function restoreQuery() {
     if (addresses.length > 1000 || addresses.length !== answers.length || !answers.some(Boolean) ||
         !answers.every((row, i) => parseIP(addresses[i])
           ? validResult(row) && row.ip === addresses[i] : row === null)) return false
+    // Older snapshots duplicated the top-level origins inside isp.
+    for (const row of answers) {
+      if (row?.isp) {
+        delete row.isp.asn
+        delete row.isp.asns
+      }
+    }
     mode(batch, false)
     field.value = text
     updateButton()

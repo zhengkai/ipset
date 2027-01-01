@@ -156,18 +156,19 @@ func match(rows []provider.Entry) (string, any) {
 		name = network
 		asns = append(asns, r.ASN)
 	}
+	const source = "RIPE RIS"
+	for _, network := range chinaNetworks {
+		if name == network.id {
+			return "isp", provider.ISP{ID: name, Name: network.ispName, Source: source}
+		}
+	}
 	slices.Sort(asns)
 	asns = slices.Compact(asns)
-	route := provider.Route{Source: "RIPE RIS"}
+	route := provider.Route{Source: source}
 	if len(asns) == 1 {
 		route.ASN = asns[0]
 	} else {
 		route.ASNs = asns
-	}
-	for _, network := range chinaNetworks {
-		if name == network.id {
-			return "isp", provider.ISP{ID: name, Name: network.ispName, Route: route}
-		}
 	}
 	return name, route
 }

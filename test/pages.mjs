@@ -185,8 +185,8 @@ assert.deepEqual(networks.slice(2,9).map(row => row.isp.name), [
 ])
 assert.deepEqual(networks[2], {ip:ips[2],country:"CN",
   asn:{number:4134, name:"China Telecom"},
-  isp:{id:"china-telecom", name:"电信", asn:4134, source:"RIPE RIS"}})
-assert.deepEqual(networks[3].isp.asns, [4837,9929])
+  isp:{id:"china-telecom", name:"电信", source:"RIPE RIS"}})
+assert.deepEqual(networks[3].isp, {id:"china-unicom", name:"联通", source:"RIPE RIS"})
 assert.deepEqual(networks[3].asns, [
   {number:4837, name:"CHINA UNICOM China169 Backbone"},
   {number:9929, name:"CHINA UNICOM Industrial Internet Backbone"}
@@ -194,14 +194,23 @@ assert.deepEqual(networks[3].asns, [
 assert.equal(networks[11].asn, undefined)
 assert.equal(networks[13].asn.number, 4134)
 assert.equal(networks.at(-3).country, "US")
-assert.equal(networks.at(-2).isp.asn, 23910)
-assert.equal(networks.at(-1).isp.asn, 45576)
+assert.equal(networks.at(-2).asn.number, 23910)
+assert.equal(networks.at(-1).asn.number, 45576)
 const ispResponse = await worker(new Request(endpoint, {method:"POST",body:JSON.stringify({ips})}))
 assert.deepEqual(networks, (await ispResponse.json()).results)
 await get("#copy").onclick()
 assert.equal(get("#copy").use.href, "./icons.svg#check")
 assert.match(copied, /联通 · AS4837, AS9929/)
 assert.doesNotMatch(copied, /RIPE RIS/)
+
+const legacy = JSON.parse(saved())
+legacy.answers[2].isp.asn = 4134
+legacy.answers[3].isp.asns = [4837,9929]
+storage.set("ipset.lastQuery.v1", JSON.stringify(legacy))
+await import("../web/app.mjs?legacy-isp")
+assert.deepEqual(JSON.parse(get("#json").textContent).results, networks)
+assert.equal(rows()[2][3], "电信 · AS4134")
+assert.equal(rows()[3][3], "联通 · AS4837, AS9929")
 
 // Fresh tab, large cold batch and a provider boundary at the last IPv6 bit.
 const {query} = await import("../web/query.mjs?fresh")

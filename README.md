@@ -66,7 +66,7 @@ curl "$base/" -H 'Content-Type: application/json' -d '{"ips":["8.8.8.8","18.192.
 
 单一来源用 `asn.number` 和 `asn.name` 表示编号和机构或网络全称。多个来源返回按编号升序排列的 `asns` 对象数组。没有可靠来源时省略两个字段。名称取自 [RIPE NCC 的 ASN 名录](https://ftp.ripe.net/ripe/asnames/asn.txt)，部分地址描述采用已核对的 [APNIC 机构登记](https://rdap.apnic.net/autnum/132203) 或网络名称。名称不可用时返回 `null`。登记描述可能与法律实体名称不同。
 
-ASN 与国家和厂商独立匹配，未标记厂商也可有 ASN。原有 `isp` 和厂商详情内的数字编号保留。
+ASN 与国家和厂商独立匹配，未标记厂商也可有 ASN。运营商的 ASN 统一从顶层 `asn` 或 `asns` 读取，厂商详情内的数字编号保留。
 
 ### 厂商字段
 
@@ -100,12 +100,12 @@ ASN 与国家和厂商独立匹配，未标记厂商也可有 ASN。原有 `isp`
 
 ### 中国运营商与科研网络
 
-仅当 `country` 为 `CN` 且最长匹配路由的来源明确时，查询结果才附加 `isp`。它可以与云厂商字段共存。`isp.id` 对应 [下载区](https://zhengkai.github.io/ipset/#china-networks) 的 `providers/<id>.txt`，`isp.name` 返回中文简称，顶层 `asn.name` 仍按 ASN 名录和登记信息取值。来源为单个 ASN 时返回 `asn`，同一网络的多个 ASN 用 `asns` 表示。
+仅当 `country` 为 `CN` 且最长匹配路由的来源明确时，查询结果才附加 `isp`。它可以与云厂商字段共存。`isp.id` 对应 [下载区](https://zhengkai.github.io/ipset/#china-networks) 的 `providers/<id>.txt`，`isp.name` 返回中文简称，`isp.source` 标明路由来源。
 
 [教育网示例](https://ipset.9farm.com/?ip=101.6.6.6)
 
 ```json
-{"ip":"101.6.6.6","country":"CN","asn":{"number":4538,"name":"China Education and Research Network Center"},"isp":{"id":"cernet","name":"教育网","asn":4538,"source":"RIPE RIS"}}
+{"ip":"101.6.6.6","country":"CN","asn":{"number":4538,"name":"China Education and Research Network Center"},"isp":{"id":"cernet","name":"教育网","source":"RIPE RIS"}}
 ```
 
 | isp.id | 网络 | APNIC 登记示例 |

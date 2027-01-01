@@ -68,4 +68,4 @@ data 目录，只保留最后结果，1 个 commit
 - Pages 使用 localStorage 只保留最后一次成功的手动查询。打开页面先恢复模式、输入和结果，不自动重新发送这些 IP。清空时删除记录，失败、取消、全部无效的输入不覆盖记录。
 - 没有可恢复的查询时，请求一次无参数 API 展示访客公网 IP，直接使用返回的归属信息。自动展示不加载本地索引，手动输入或切换模式后不能回填迟到的结果。单查和批量输入为空或全空白时禁用并灰显查询按钮。
 - Pages 操作图标从 Tabler Icons 官方仓库选取 SVG，沿用 web/icons.svg 中的本地 symbol 和许可信息，图标跟随文字颜色。Worker 的 /web 和 /web/ 固定跳转到 https://zhengkai.github.io/ipset/ 。
-- 全球 ASN 由 RIPE RIS 路由和 RIPE NCC 的 asn.txt 离线生成，Pages 和 Worker 共用 asn4.bin、asn6.bin。单一来源用顶层 asn 对象返回 number、name，多个用 asns 数组，未命中则省略。保留原有 isp 和厂商详情中的数字编号。
+- 全球 ASN 由 RIPE RIS 路由和 RIPE NCC 的 asn.txt 离线生成，Pages 和 Worker 共用 asn4.bin、asn6.bin。单一来源用顶层 asn 对象返回 number、name，多个用 asns 数组，未命中则省略。isp 仅包含 id、name、source，网页从顶层读取运营商 ASN。厂商详情中的数字编号保留。
