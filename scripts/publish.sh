@@ -84,7 +84,7 @@ for branch in "${branches[@]}"; do
     base=$(raw_parent "$old")
     parents=(-p "$base")
   fi
-  commit=$(git commit-tree "$tree" "${parents[@]}" -m "chore: refresh $branch $stamp")
+  commit=$(git commit-tree "$tree" "${parents[@]}" -m "chore: 更新 $branch 分支快照（$stamp）")
   args+=("--force-with-lease=$ref:$old")
   refs+=("$commit:$ref")
 done

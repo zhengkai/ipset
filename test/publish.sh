@@ -19,7 +19,7 @@ check_publish() {
 }
 echo private >source
 git add source
-git -c user.name=test -c user.email=test@example.com commit -qm initial
+git -c user.name=test -c user.email=test@example.com commit -qm 'chore: 初始化测试仓库'
 mkdir -p build/{raw,data/providers}
 for f in build/raw/{apnic,afrinic,arin,lacnic,ripencc}.txt build/data/{ipv4.bin,ipv6.bin,provider.bin,asn4.bin,asn6.bin,country.mmdb} \
   build/data/providers/{aws,google,cloudflare,microsoft,openai,netflix,alibaba,tencent}.txt \
@@ -39,6 +39,9 @@ done
 raw=$(git rev-parse origin/raw)
 data=$(git rev-parse origin/data)
 pages=$(git rev-parse origin/pages)
+for branch in raw data pages; do
+  [[ $(git log -1 --format=%s "origin/$branch") == "chore: 更新 $branch 分支快照（"*' UTC）' ]]
+done
 check_publish false false
 [[ $raw == "$(git rev-parse origin/raw)" && $data == "$(git rev-parse origin/data)" ]]
 [[ $pages == "$(git rev-parse origin/pages)" ]]

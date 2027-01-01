@@ -41,6 +41,7 @@ data 目录，只保留最后结果，1 个 commit
 
 ## 项目约定
 
+- 所有新提交（含自动发布）的标题和正文都用中文，保留 `feat:`、`fix:`、`chore:` 等类型前缀，技术名词可以保留英文。
 - zhengkai/ipset 从头实现，替代 ip-range。旧仓库只供参考和迁移测试，生产构建不依赖它。tmp/ip-range 当前检出的是 dist，旧代码用 git -C tmp/ip-range show origin/master:<路径> 查看。
 - 每次从同一批 RIR 原文生成 IPv4、IPv6 的分国 CIDR、country.mmdb 和查询索引。国家/地区表示登记信息，不能承诺实际使用位置。未知地址和地址段之间的空洞不能继承前段国家。
 - 以 Cloudflare Workers 免费版为目标。GitHub Actions 离线编译，二进制随 Worker 部署，按请求在内存二分查找，不依赖 KV、D1 或外部查询。支持传入 IP，省略时查询访问者，支持 JSON 和纯文本。
