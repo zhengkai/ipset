@@ -166,7 +166,7 @@ func match(rows []provider.Entry) (string, any) {
 	}
 	for _, network := range chinaNetworks {
 		if name == network.id {
-			return "isp", provider.ISP{ID: name, Name: network.name, Route: route}
+			return "isp", provider.ISP{ID: name, Name: network.ispName, Route: route}
 		}
 	}
 	return name, route

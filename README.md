@@ -100,12 +100,12 @@ ASN 与国家和厂商独立匹配，未标记厂商也可有 ASN。原有 `isp`
 
 ### 中国运营商与科研网络
 
-仅当 `country` 为 `CN` 且最长匹配路由的来源明确时，查询结果才附加 `isp`。它可以与云厂商字段共存。`isp.id` 对应 [下载区](https://zhengkai.github.io/ipset/#china-networks) 的 `providers/<id>.txt`，`isp.name` 是英文名称。来源为单个 ASN 时返回 `asn`，同一网络的多个 ASN 用 `asns` 表示。
+仅当 `country` 为 `CN` 且最长匹配路由的来源明确时，查询结果才附加 `isp`。它可以与云厂商字段共存。`isp.id` 对应 [下载区](https://zhengkai.github.io/ipset/#china-networks) 的 `providers/<id>.txt`，`isp.name` 返回中文名称，顶层 `asn.name` 仍按 ASN 名录和登记信息取值。来源为单个 ASN 时返回 `asn`，同一网络的多个 ASN 用 `asns` 表示。
 
 [教育网示例](https://ipset.9farm.com/?ip=101.6.6.6)
 
 ```json
-{"ip":"101.6.6.6","country":"CN","asn":{"number":4538,"name":"China Education and Research Network Center"},"isp":{"id":"cernet","name":"CERNET","asn":4538,"source":"RIPE RIS"}}
+{"ip":"101.6.6.6","country":"CN","asn":{"number":4538,"name":"China Education and Research Network Center"},"isp":{"id":"cernet","name":"中国教育和科研计算机网","asn":4538,"source":"RIPE RIS"}}
 ```
 
 | isp.id | 网络 | APNIC 登记示例 |

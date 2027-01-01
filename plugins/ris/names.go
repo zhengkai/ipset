@@ -44,7 +44,7 @@ func Names(data []byte) (map[uint32]string, error) {
 			// Fall back only to the existing, independently verified network list.
 			for _, net := range chinaNetworks {
 				if net.id == networks[asn] {
-					name = net.name
+					name = net.asnFallback
 					break
 				}
 			}

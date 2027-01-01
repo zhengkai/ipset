@@ -115,10 +115,10 @@ try {
   check(get("#count-aws").textContent.includes("IPv4"), "Missing download counts")
   check(get("#count-cernet").textContent.includes("IPv6"), "Missing CERNET IPv6 list")
   const networks = await submit("textarea", "203.0.113.32 203.0.113.48 2001:db8:10:1::1")
-  check(networks[0][3].includes("China Telecom · AS4134") && networks[0][3].includes("Google"),
+  check(networks[0][3].includes("中国电信 · AS4134") && networks[0][3].includes("Google"),
     "Missing simultaneous ISP and cloud details")
-  check(networks[1][3].includes("China Unicom · AS4837, AS9929"), "Missing ISP origins")
-  check(networks[2][3].includes("CERNET · AS45576"), "Missing CERNET2")
+  check(networks[1][3].includes("中国联通 · AS4837, AS9929"), "Missing ISP origins")
+  check(networks[2][3].includes("中国教育和科研计算机网 · AS45576"), "Missing CERNET2")
   check(JSON.parse(get("#json").textContent).results[2].isp.id === "cernet", "Missing ISP JSON")
   check(JSON.parse(get("#json").textContent).results[2].asn.name === "Tsinghua University", "Missing ASN name")
   for (const link of downloads) {
