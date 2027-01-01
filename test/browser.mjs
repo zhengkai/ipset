@@ -6,11 +6,12 @@ import {promisify} from "node:util"
 import {extname} from "node:path"
 
 const types = {".html":"text/html", ".css":"text/css", ".svg":"image/svg+xml",
-  ".mjs":"text/javascript", ".json":"application/json", ".bin":"application/octet-stream"}
+  ".mjs":"text/javascript", ".json":"application/json", ".bin":"application/octet-stream",
+  ".txt":"text/plain", ".zip":"application/zip"}
 const server = createServer((req, res) => {
   const path = req.url
-  if (!/^\/[\w.-]+$/.test(path) || !types[extname(path)]) return res.writeHead(404).end()
-  const dir = path === "/browser.html" ? "test" : /\.(bin|json)$/.test(path) ? process.argv[2] : "web"
+  if (!/^\/(providers\/)?[\w.-]+$/.test(path) || !types[extname(path)]) return res.writeHead(404).end()
+  const dir = path === "/browser.html" ? "test" : /\.(bin|json|zip|txt)$/.test(path) ? process.argv[2] : "web"
   try {
     const data = readFileSync(dir + path)
     res.writeHead(200, {"Content-Type":types[extname(path)], "Content-Security-Policy":"connect-src 'self'"})

@@ -40,11 +40,25 @@ try {
   check(rows.map(row => row[2]).join() === "CN,US,XX,—,XX,XX", "Wrong country results")
   check(rows[4][3].includes("AS37963, AS45102"), "Missing multiple ASNs")
   check(!sent, "Local mode sent a query")
+  const downloads = [...page.querySelectorAll("#providers a[download]")]
+  check(downloads.length === 9, "Expected eight files and one ZIP")
+  check(!win.performance.getEntriesByType("resource").some(r => r.name.includes("/providers/")),
+    "Query loaded a download")
+  check(get("#count-aws").textContent.includes("IPv4"), "Missing download counts")
+  for (const link of downloads) {
+    check(link.origin === location.origin, "External download")
+    const response = await nativeFetch(link.href)
+    check(response.ok && (await response.arrayBuffer()).byteLength > 0, "Missing file " + link.href)
+  }
   for (const width of [375, 1280]) {
     frame.width = width
     const root = page.documentElement
     check(root.scrollWidth <= root.clientWidth, "Horizontal overflow at " + width)
     check(get("table").offsetWidth > 0, "Table not visible")
+    for (const link of downloads) {
+      const rect = link.getBoundingClientRect()
+      check(rect.width > 0 && rect.left >= 0 && rect.right <= root.clientWidth, "Download outside viewport")
+    }
     for (const td of page.querySelectorAll("td")) {
       check(td.scrollWidth <= td.clientWidth, "Cell overflow at " + width + " " + td.textContent)
     }

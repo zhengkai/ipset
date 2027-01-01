@@ -14,7 +14,7 @@
     <a class="brand" href="./" aria-label="IPSet 首页">
       <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.6"><path d="M16 2 30 9 16 16 2 9Z" fill="currentColor"/><path d="m2 16 14 7 14-7M2 23l14 7 14-7"/></svg>IPSet
     </a>
-    <a href="https://github.com/zhengkai/ipset/tree/data">下载数据</a>
+    <a href="#providers">下载数据</a>
     <a href="https://github.com/zhengkai/ipset#worker-api">API 文档</a>
     <a href="https://github.com/zhengkai/ipset">GitHub ↗</a>
   </nav></header>
@@ -65,7 +65,61 @@
         <div>IPv6 地址段<strong id="ipv6">—</strong></div>
         <div>区域互联网注册机构<strong>5</strong></div>
       </div>
-      <p>地址库每天自动更新，首次查询时按需加载。数据来自 AFRINIC、APNIC、ARIN、LACNIC 和 RIPE NCC 的分配记录。登记地可能与实际使用地不同。未分配或登记信息冲突的地址显示为未知（XX）。AWS、Google、Cloudflare、Microsoft Azure 和 OpenAI 按官方列表匹配。Netflix、阿里和腾讯按 <a href="https://ris.ripe.net/docs/ris-whois/">RIPE NCC 的 RIS 路由数据</a> 标注部分网络，不能据此判断具体服务。</p>
+      <p>地址库每天自动更新，首次查询时按需加载。数据来自 AFRINIC、APNIC、ARIN、LACNIC 和 RIPE NCC 的分配记录。登记地可能与实际使用地不同。未分配或登记信息冲突的地址显示为未知（XX）。</p>
+    </section>
+    <section class="downloads" id="providers" aria-labelledby="providers-title">
+      <div class="row">
+        <h2 id="providers-title">厂商 IP 列表</h2>
+        <a class="bundle" href="./providers/ipset-providers.zip" download>全部下载 · ZIP</a>
+      </div>
+      <p>每家一份 TXT，每行一个 CIDR。相邻网段已合并，按 IPv4、IPv6 顺序排列。OpenAI 请求出口可能与云厂商网段重叠。</p>
+      <ul>
+        <li>
+          <div><b>AWS</b><small id="count-aws"></small></div>
+          <div class="sources"><a href="https://ip-ranges.amazonaws.com/ip-ranges.json">官方列表 ↗</a></div>
+          <a href="./providers/aws.txt" download aria-label="下载 AWS TXT">下载 TXT</a>
+        </li>
+        <li>
+          <div><b>Google</b><small id="count-google"></small></div>
+          <div class="sources"><a href="https://www.gstatic.com/ipranges/goog.json">Google ↗</a><a href="https://www.gstatic.com/ipranges/cloud.json">Google Cloud ↗</a></div>
+          <a href="./providers/google.txt" download aria-label="下载 Google TXT">下载 TXT</a>
+        </li>
+        <li>
+          <div><b>Cloudflare</b><small id="count-cloudflare"></small></div>
+          <div class="sources"><a href="https://www.cloudflare.com/ips-v4">官方 IPv4 ↗</a><a href="https://www.cloudflare.com/ips-v6">官方 IPv6 ↗</a></div>
+          <a href="./providers/cloudflare.txt" download aria-label="下载 Cloudflare TXT">下载 TXT</a>
+        </li>
+        <li>
+          <div><b>Microsoft Azure</b><small id="count-microsoft"></small></div>
+          <div class="sources"><a href="https://www.microsoft.com/en-us/download/details.aspx?id=56519">官方服务标签 ↗</a></div>
+          <a href="./providers/microsoft.txt" download aria-label="下载 Microsoft Azure TXT">下载 TXT</a>
+        </li>
+        <li>
+          <div><b>OpenAI</b><small id="count-openai"></small></div>
+          <div class="sources"><a href="https://developers.openai.com/api/docs/bots">官方爬虫与请求出口 ↗</a></div>
+          <a href="./providers/openai.txt" download aria-label="下载 OpenAI TXT">下载 TXT</a>
+        </li>
+      </ul>
+      <h3>按路由识别的网络</h3>
+      <p>以下列表从 <a href="https://ris.ripe.net/docs/ris-whois/">RIPE NCC 的 RIS 路由快照 ↗</a> 提取，仅覆盖所列 ASN 的部分网络。点击 ASN 可查看官方登记。</p>
+      <ul>
+        <li>
+          <div><b>Netflix</b><small id="count-netflix"></small></div>
+          <div class="sources"><a href="https://rdap.arin.net/registry/autnum/2906">AS2906 ↗</a></div>
+          <a href="./providers/netflix.txt" download aria-label="下载 Netflix TXT">下载 TXT</a>
+        </li>
+        <li>
+          <div><b>Alibaba · 阿里</b><small id="count-alibaba"></small></div>
+          <div class="sources"><a href="https://rdap.apnic.net/autnum/37963">AS37963 ↗</a><a href="https://rdap.apnic.net/autnum/45102">AS45102 ↗</a></div>
+          <a href="./providers/alibaba.txt" download aria-label="下载 Alibaba TXT">下载 TXT</a>
+        </li>
+        <li>
+          <div><b>Tencent · 腾讯</b><small id="count-tencent"></small></div>
+          <div class="sources"><a href="https://rdap.apnic.net/autnum/45090">AS45090 ↗</a><a href="https://rdap.apnic.net/autnum/132203">AS132203 ↗</a></div>
+          <a href="./providers/tencent.txt" download aria-label="下载 Tencent TXT">下载 TXT</a>
+        </li>
+      </ul>
+      <a href="https://github.com/zhengkai/ipset/tree/data">分国地址段、MMDB 和查询索引 ↗</a>
     </section>
   </main>
 </body>

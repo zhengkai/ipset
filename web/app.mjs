@@ -110,6 +110,12 @@ $("form").onsubmit = async event => {
 }
 
 fetch("./manifest.json").then(r => r.json()).then(data => {
+  if (data.legacy) $("#providers").hidden = true
+  for (const [name, counts] of Object.entries(data.providers?.lists ?? {})) {
+    const label = $("#count-" + name)
+    if (label) label.textContent = ["ipv4", "ipv6"].filter(k => counts[k])
+      .map(k => "IPv" + k.at(-1) + " " + counts[k].toLocaleString("en-US") + " 段").join(" · ")
+  }
   for (const key of ["ipv4","ipv6"]) {
     $("#" + key).textContent = data[key].ranges.toLocaleString("zh-CN")
   }

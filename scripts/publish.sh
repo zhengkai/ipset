@@ -11,7 +11,7 @@ case ${1:-} in
     data="$work/data"
     mkdir "$data"
     git fetch --no-tags origin refs/heads/data
-    git archive FETCH_HEAD ipv4.bin ipv6.bin provider.bin manifest.json | tar -x -C "$data"
+    git archive FETCH_HEAD ipv4.bin ipv6.bin provider.bin manifest.json providers | tar -x -C "$data"
     ;;
   '')
     branches=(raw data pages)

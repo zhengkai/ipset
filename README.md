@@ -18,7 +18,10 @@
 | [country.mmdb](https://raw.githubusercontent.com/zhengkai/ipset/data/country.mmdb) | MaxMind DB 格式，每条记录仅含 `country.iso_code`，例如 `{"country":{"iso_code":"US"}}` |
 | [ipv4.bin](https://raw.githubusercontent.com/zhengkai/ipset/data/ipv4.bin)、[ipv6.bin](https://raw.githubusercontent.com/zhengkai/ipset/data/ipv6.bin) | 无需解压或反序列化的查询索引 |
 | [provider.bin](https://raw.githubusercontent.com/zhengkai/ipset/data/provider.bin) | 厂商、公开请求出口和部分路由来源的双栈索引 |
+| [厂商 IP 列表](https://zhengkai.github.io/ipset/#providers) · [全部下载 ZIP](https://zhengkai.github.io/ipset/providers/ipset-providers.zip) | `providers/<厂商>.txt` 每行一个 CIDR，IPv4 在前，IPv6 在后。可按厂商下载并查阅官方来源 |
 | [manifest.json](https://raw.githubusercontent.com/zhengkai/ipset/data/manifest.json) | UTC 构建时间、连续地址段数、CIDR 数、冲突区间数和索引大小 |
+
+厂商 TXT 对应查询索引中实际命中的地址。每家内部合并连续区间，省略服务标签和区域。比如同时命中 Azure 和 OpenAI 的地址会出现在两份 TXT 中。各文件的 IPv4、IPv6 网段数见 `manifest.json` 的 `providers.lists`。
 
 [raw 分支](https://github.com/zhengkai/ipset/tree/raw) 保存 AFRINIC、APNIC、ARIN、LACNIC 和 RIPE NCC 的原始文本。各来源 URL 见 [下载脚本](scripts/download.sh)。厂商和路由快照保存在同一分支的 `aws/`、`google/`、`cloudflare/`、`microsoft/`、`openai/` 和 `ris/` 子目录。分发或使用前请了解各数据源的使用条款。
 
@@ -116,6 +119,6 @@ master 上的 [Refresh 工作流](.github/workflows/refresh.yml) 每天 UTC 00:1
 
 仅改网站或 Worker 时复用 data。仅改编译器时用已发布的 raw 重新编译。定时刷新、手动刷新或下载来源和插件变更时重新抓取。三份查询索引逐字节一致时，保留 `manifest.updated` 和 MMDB 的 `build_epoch`，它们表示查询索引的更新时间。
 
-- Pages 仅在网站文件、索引或清单变化时构建。
+- Pages 仅在网站文件、索引、清单或厂商下载文件变化时构建。
 - Worker 仅在三份索引、`worker/`、`wrangler.toml` 或共享的 `web/ip.mjs` 变化时部署。
 - 只更新 raw、分国文本或 MMDB 时，两项部署都跳过。部署失败或首次启用服务时，可在手动运行 Refresh 时勾选 `redeploy`，强制重新部署已启用的服务。

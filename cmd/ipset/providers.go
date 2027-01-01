@@ -13,10 +13,11 @@ import (
 )
 
 type providerStats struct {
-	Entries map[string]int `json:"entries"`
-	Bytes   int            `json:"bytes"`
-	IPv4    int            `json:"ipv4Boundaries"`
-	IPv6    int            `json:"ipv6Boundaries"`
+	Entries map[string]int       `json:"entries"`
+	Lists   map[string]listStats `json:"lists,omitempty"`
+	Bytes   int                  `json:"bytes"`
+	IPv4    int                  `json:"ipv4Boundaries"`
+	IPv6    int                  `json:"ipv6Boundaries"`
 }
 
 type providerRange struct {
@@ -32,7 +33,7 @@ type boundary struct {
 
 // A published application egress list can coexist with a network provider.
 // Two independent network claims still stop publication.
-func providerRecord(ip netip.Addr, active map[*providerRange]bool) ([]byte, error) {
+func providerRecord(ip netip.Addr, active map[*providerRange]bool) (map[string]any, error) {
 	groups := map[*provider.Plugin][]provider.Entry{}
 	for r := range active {
 		groups[r.plugin] = append(groups[r.plugin], r.entry)
@@ -64,7 +65,7 @@ func providerRecord(ip netip.Addr, active map[*providerRange]bool) ([]byte, erro
 		return nil, nil
 	}
 	result["provider"] = network
-	return json.Marshal(result)
+	return result, nil
 }
 
 func writeProviders(raw, dir string, plugins []provider.Plugin) (providerStats, error) {
@@ -93,6 +94,7 @@ func writeProviders(raw, dir string, plugins []provider.Plugin) (providerStats, 
 	// IPP1: counts, two sorted tables of (address, uint16 ID), then a
 	// dictionary. ID 0 represents gaps, including space before the first key.
 	index := []byte("IPP1")
+	lists := providerLists{}
 	ids := map[string]uint16{}
 	dictionary := []json.RawMessage{json.RawMessage("null")}
 	index = append(index, make([]byte, 8)...)
@@ -116,11 +118,24 @@ func writeProviders(raw, dir string, plugins []provider.Plugin) (providerStats, 
 			}
 			var id uint16
 			if len(active) > 0 {
-				record, err := providerRecord(event.ip, active)
+				matches, err := providerRecord(event.ip, active)
 				if err != nil {
 					return stats, err
 				}
-				if len(record) > 0 {
+				if len(matches) > 0 {
+					end := lastIP(netip.PrefixFrom(event.ip, 0))
+					if i+1 < len(events) {
+						end = events[i+1].ip.Prev()
+					}
+					for name := range matches {
+						if name != "provider" {
+							lists.add(name, event.ip, end)
+						}
+					}
+					record, err := json.Marshal(matches)
+					if err != nil {
+						return stats, err
+					}
 					id = ids[string(record)]
 					if id == 0 {
 						if len(dictionary) >= 1<<16 {
@@ -148,5 +163,9 @@ func writeProviders(raw, dir string, plugins []provider.Plugin) (providerStats, 
 	}
 	index = append(index, metadata...)
 	stats.Bytes = len(index)
+	stats.Lists, err = lists.write(dir)
+	if err != nil {
+		return stats, err
+	}
 	return stats, os.WriteFile(filepath.Join(dir, "provider.bin"), index, 0644)
 }

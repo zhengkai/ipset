@@ -36,11 +36,27 @@ svg { width:19px; height:19px }
 [type=submit]:hover { color:white; background:#1046b4 }
 .examples { gap:8px 14px; flex-wrap:wrap; font-size:13px; color:var(--muted) }
 .examples button { font:13px var(--mono); background:#f2f6fc; border-radius:5px; padding:4px 8px }
-.info { margin:38px 4px 50px }
+.info { margin:38px 4px }
 .metrics { display:grid; grid-template-columns:repeat(3,1fr); padding:22px 0; color:var(--muted); font-size:14px }
 .metrics div+div { border-left:1px solid var(--line); padding-left:15% }
 strong { display:block; margin-top:7px; font:600 28px var(--mono); letter-spacing:-1px; color:var(--ink) }
 .info p { border-top:1px solid var(--line); padding-top:20px; font-size:14px }
+.downloads { margin:0 4px 48px; scroll-margin-top:24px; font-size:14px }
+.downloads h3 { margin:24px 0 0; font-size:16px }
+.downloads p { margin:8px 0 16px }
+.downloads ul { padding:0; margin:0 0 20px; list-style:none; background:white; border:1px solid var(--line); border-radius:14px }
+.downloads li { display:grid; grid-template-columns:36% 1fr auto; align-items:center; gap:4px 14px; padding:13px 20px }
+.downloads li+li { border-top:1px solid var(--line) }
+.downloads b { font-weight:600; font-size:15px }
+.downloads small { display:block; font-variant-numeric:tabular-nums }
+.downloads a { color:var(--blue) }
+.downloads a:hover { text-decoration:underline }
+.sources { display:flex; flex-wrap:wrap; gap:4px 14px; font-size:13px }
+.sources a { color:var(--muted) }
+.downloads [download] { font-weight:600; white-space:nowrap; padding:8px 12px; border-radius:8px; background:#eff5ff }
+.downloads [download]:hover { background:#dfebff; text-decoration:none }
+.downloads .bundle { background:var(--blue); color:white; padding:10px 16px }
+.downloads .bundle:hover { background:#1046b4 }
 #message:not(:empty),#result { border-top:1px solid var(--line); margin-top:24px; padding-top:22px }
 table { width:100%; margin-top:14px; text-align:left; border-collapse:collapse; table-layout:fixed; font-size:14px }
 th,td { padding:10px 8px; overflow-wrap:anywhere }
@@ -69,6 +85,10 @@ td { border-bottom:1px solid var(--line) }
   .metrics div:last-child { display:none }
   strong { font-size:23px }
   .info { margin:26px 0 }
+  .downloads { margin-inline:0 }
+  .downloads li { grid-template-columns:1fr auto; padding:14px }
+  .downloads li [download] { grid-area:1 / 2; font-size:13px }
+  .sources { grid-column:1 / -1 }
   small { font-size:12px }
   th,td { padding:8px 3px; font-size:13px }
   th:first-child { width:28% }
