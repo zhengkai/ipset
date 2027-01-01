@@ -8,7 +8,7 @@
 
 打开页面时默认向 [查询接口](https://ipset.9farm.com/) 发送一次不带参数的请求，填入当前公网 IP 并显示归属。使用代理或 VPN 时，看到的可能是出口地址。自动查询不加载地址索引，也不会覆盖手动输入。单查和批量输入为空时，查询按钮变灰并禁用。
 
-首次手动查询有效地址时并行下载对应的 IPv4 或 IPv6 索引和共享的厂商索引。**索引尚未就绪时，页面也会将有效 IP 发给 [Worker](https://ipset.9farm.com/?ip=8.8.8.8)**，优先显示先成功的结果。索引下载完成后，同一页面内该地址族的查询都在本地完成。勾选「仅本地查询」后，手动输入的地址只在浏览器内处理。
+首次手动查询有效地址时并行下载对应的 IPv4 或 IPv6 索引和共享的厂商索引。**索引尚未就绪时，页面也会将有效 IP 发给 [Worker](https://ipset.9farm.com/?ip=8.8.8.8)**，优先显示先成功的结果。索引下载完成后，同一页面内该地址族的查询都在本地完成。
 
 登记地可能与实际使用地不同，尤其是跨国运营商、云服务和 Anycast 地址。详见 [RIR 统计格式](https://www.apnic.net/about-apnic/corporate-documents/documents/resource-guidelines/rir-statistics-exchange-format/)。
 

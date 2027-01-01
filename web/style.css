@@ -3,7 +3,7 @@
 body { margin:0; color:var(--ink); background:#f5f8fc; font:15px/1.65 system-ui,sans-serif }
 header { background:white; border-bottom:1px solid var(--line) }
 nav, main { max-width:940px; margin:auto; padding:0 28px }
-nav,.brand,button,.local,.row,.entry,.examples,.modes { display:flex; align-items:center }
+nav,.brand,button,.row,.entry,.examples,.modes { display:flex; align-items:center }
 nav { gap:28px; height:74px; font-size:14px; font-weight:500 }
 a { color:inherit; text-decoration:none }
 nav a:not(.brand),.snippet b,.downloads [download] { display:inline-flex; align-items:center; gap:6px; white-space:nowrap }
@@ -27,9 +27,7 @@ button:hover,a:hover,#copy { color:var(--blue) }
 #summary:not(:empty) { display:block; margin-top:6px }
 .modes button { padding-bottom:8px; border-bottom:3px solid transparent }
 .modes [aria-pressed=true] { color:var(--blue); border-color:var(--blue) }
-.local,small { font-size:13px; color:var(--muted) }
-.local { gap:5px; padding-bottom:8px; cursor:pointer }
-.notice { display:block; margin-top:14px }
+small { font-size:13px; color:var(--muted) }
 .entry { gap:12px; margin:22px 0 14px; align-items:stretch }
 #ip,textarea { min-width:0; flex:1; font:17px/1.6 var(--mono); border:1px solid #bdcbe0; border-radius:9px; padding:14px 17px; color:var(--ink); resize:vertical }
 ::placeholder { font:15px system-ui; color:#7789a3 }
@@ -114,7 +112,6 @@ td { border-bottom:1px solid var(--line) }
   .panel { padding:20px 16px }
   .modes { gap:16px; font-size:15px }
   .actions { gap:14px }
-  .local { font-size:11px }
   .entry { flex-direction:column; margin-top:14px }
   #ip,textarea { flex:auto; padding:12px }
   [type=submit] { width:100%; height:46px }

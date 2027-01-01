@@ -91,12 +91,11 @@ $("form").onsubmit = async event => {
     message.textContent = "每次请输入 1 至 1,000 个地址"
     return
   }
-  const endpoint = $("#local-only").checked ? null : $("form").dataset.worker
   active = new AbortController()
   setLoading(true)
   let answers
   try {
-    answers = await query(addresses, endpoint, active.signal)
+    answers = await query(addresses, $("form").dataset.worker, active.signal)
   } catch {
     if (id === revision) {
       setLoading(false)
@@ -136,7 +135,7 @@ function render(addresses, answers, title) {
 // indexes or send the detected address back in a second request.
 async function showVisitor() {
   const endpoint = $("form").dataset.worker
-  if (!endpoint || input.value || $("#local-only").checked) return
+  if (!endpoint || input.value) return
   const controller = new AbortController()
   active = controller
   const timeout = setTimeout(() => controller.abort(), 8000)
@@ -151,7 +150,7 @@ async function showVisitor() {
     clearTimeout(timeout)
     input.placeholder = placeholder
   }
-  if (controller.signal.aborted || input.value || $("#local-only").checked) return
+  if (controller.signal.aborted || input.value) return
   input.value = row.ip
   updateButton()
   render([row.ip], [row], "我的公网 IP")

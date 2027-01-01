@@ -14,12 +14,13 @@ const page = frame.contentDocument
 const get = selector => page.querySelector(selector)
 const win = frame.contentWindow
 const nativeFetch = win.fetch.bind(win)
-let sent = false
+let sent = 0
 win.fetch = (url, options) => {
   const target = new URL(url, win.location)
-  if (target.origin !== location.origin || target.pathname === "/visitor.json") {
-    sent = true
-    throw new Error("Unexpected external query")
+  if (target.origin !== location.origin) throw new Error("Unexpected external query")
+  if (target.pathname === "/visitor.json") {
+    sent++
+    throw new Error("Simulated API outage")
   }
   return nativeFetch(url, options)
 }
@@ -51,7 +52,7 @@ try {
   get("#ip").value = "   "
   get("#ip").dispatchEvent(new win.Event("input", {bubbles:true}))
   check(button.disabled, "Whitespace enabled search")
-  get("#local-only").click()
+  check(!get("form input[type=checkbox]"), "Unexpected query checkbox")
   const single = await submit("#ip", "192.0.2.1")
   check(get("#copy use").getAttribute("href") === "./icons.svg#copy", "Stale check icon")
   check(single[0][3].includes("OpenAI"), "Missing OpenAI label")
@@ -86,7 +87,7 @@ try {
   check(!get("#curl").textContent.includes("invalid"), "Invalid input in command")
   check(JSON.parse(get("#json").textContent).results.length === 5, "Incorrect batch JSON")
   check(get("#json .json-number") && get("#json .json-literal"), "Missing JSON token types")
-  check(!sent, "Local mode sent a query")
+  check(sent === 2, "Expected one remote attempt per cold address family")
   const downloads = [...page.querySelectorAll("#providers a[download]")]
   check(downloads.length === 16, "Expected fifteen files and one ZIP")
   check(get("#list-count").textContent === "15", "Wrong download count")

@@ -97,7 +97,7 @@ assert.deepEqual(JSON.parse(get("#json").textContent),
   await (await worker(new Request(endpoint, {method:"POST", body}))).json())
 assert.match(get("#api-note").textContent, /已跳过/)
 assert.deepEqual(rows().map(r => r[3]), ["AWS · us-east-1 · AMAZON","Google","Cloudflare · 10.0.1.16/28","AWS · us-east-1 · AMAZON",""])
-get("#local-only").checked = true
+offline = true
 const previous = get("#json").textContent
 get("textarea").value = "10.0.1.12"
 get("form").oninput()
@@ -109,13 +109,13 @@ const waiting = submit()
 assert.equal(get("#result").inert, true)
 assert.equal(get("#result")["aria-busy"], "true")
 assert.equal(get("#json").textContent, previous)
-assert.equal(requests.length, 2)
+assert.equal(requests.length, 4)
 release()
 await Promise.all([superseded, waiting])
 assert.equal(get("#result").inert, false)
 assert.equal(get("#message").textContent, "")
 assert.deepEqual(rows().map(r => r[0]), ["10.0.1.4"])
-assert.equal(requests.length, 2)
+assert.equal(requests.length, 4)
 const fetchFiles = globalThis.fetch
 globalThis.fetch = async () => { throw new Error("offline") }
 get("textarea").value = "2001:db8:1::1"
@@ -125,16 +125,14 @@ assert.match(get("#message").textContent, /查询失败/)
 assert.equal(get("#result-title").textContent, "上次结果")
 assert.deepEqual(rows().map(r => r[0]), ["10.0.1.4"])
 globalThis.fetch = fetchFiles
-get("#local-only").checked = false
-offline = true
 get("textarea").value = "10.0.1.4\n2001:db8:1::1，127.0.0.1 invalid"
 await submit()
-assert.equal(requests[2].url, endpoint + "?ip=2001%3Adb8%3A1%3A%3A1")
+assert.equal(requests[4].url, endpoint + "?ip=2001%3Adb8%3A1%3A%3A1")
 assert.deepEqual(rows().map(r=>r[2]), ["CN","US","XX","—"])
 assert.equal(rows()[1][3], "Google Cloud · asia-southeast1")
 assert.match(get("#summary").textContent, /已识别 2 · 未知 1 · 格式错误 1/)
 await submit()
-assert.equal(requests.length, 3)
+assert.equal(requests.length, 5)
 assert.deepEqual(files, ["./manifest.json", "./ipv4.bin", "./provider.bin", "./ipv6.bin"])
 get("#clear").onclick()
 assert.equal(get("textarea").value, "")
@@ -175,7 +173,7 @@ delay = new Promise(resolve => { release = resolve })
 offline = false
 const many = Array.from({length:201}, (_, i) => "10.0.1." + i)
 const cold = await query(many, endpoint, signal)
-assert.deepEqual(requests.slice(3).map(r => r.method), ["POST","POST","GET"])
+assert.deepEqual(requests.slice(5).map(r => r.method), ["POST","POST","GET"])
 assert.deepEqual(cold[3], {ip:"10.0.1.3",country:"CN",provider:"aws",aws:{region:"us-east-1",services:["AMAZON","EC2"]}})
 assert.deepEqual(cold[32], {ip:"10.0.1.32",country:"XX"})
 release()
@@ -243,4 +241,4 @@ await new Promise(resolve => setImmediate(resolve))
 assert.equal(get("#ip").value, "")
 assert.equal(get("#lookup").disabled, true)
 assert.equal(get("#result").hidden, true)
-console.log("Pages visitor, cold/warm, offline, local-only, cancellation and batch tests passed")
+console.log("Pages visitor, cold/warm, offline, cancellation and batch tests passed")

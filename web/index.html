@@ -26,12 +26,9 @@
     </div>
     <section class="panel" aria-label="查询">
       <form data-worker="https://ipset.9farm.com/">
-        <div class="row">
-          <div class="modes">
-            <button type="button" aria-pressed="true" id="single"><svg class="icon" aria-hidden="true"><use href="./icons.svg#world"/></svg>单个查询</button>
-            <button type="button" aria-pressed="false" id="batch"><svg class="icon" aria-hidden="true"><use href="./icons.svg#list-search"/></svg>批量查询</button>
-          </div>
-          <label class="local"><input type="checkbox" id="local-only">仅本地查询</label>
+        <div class="modes">
+          <button type="button" aria-pressed="true" id="single"><svg class="icon" aria-hidden="true"><use href="./icons.svg#world"/></svg>单个查询</button>
+          <button type="button" aria-pressed="false" id="batch"><svg class="icon" aria-hidden="true"><use href="./icons.svg#list-search"/></svg>批量查询</button>
         </div>
         <div class="entry">
           <input id="ip" aria-label="IP 地址" placeholder="输入 IPv4 或 IPv6 地址" autocomplete="off" spellcheck="false">
@@ -39,7 +36,6 @@
           <button type="submit" id="lookup" disabled><svg class="icon" aria-hidden="true"><use href="./icons.svg#search"/></svg>查询</button>
         </div>
         <div class="examples">试一试<button type="button">8.8.8.8</button><button type="button">18.192.0.1</button><button type="button">2606:4700::1</button><button type="button">101.6.6.6</button></div>
-        <small class="notice">如不想上传所查的 IP，请勾选“仅本地查询”。</small>
       </form>
       <noscript>请启用 JavaScript 后再查询。</noscript>
       <div class="feedback"><div id="message" role="status"></div></div>
