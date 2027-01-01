@@ -38,7 +38,7 @@
 
 原先直接下载二进制索引的客户端需要在文件名前加 `bin/`。Pages 上的索引 URL 保持不变。
 
-也可以只克隆 `data` 分支，后续在干净的工作区运行 `git pull --rebase`。该分支始终保留一个固定的空根提交和一个最新快照，更新会替换快照。
+也可以只克隆 `data` 分支，后续在干净的工作区运行 `git pull --rebase`。该分支保留三个提交，依次是固定的空根提交、仅含 `.github` 的配置提交和最新数据快照。日常更新只替换第三个提交。
 
 ```bash
 git clone --single-branch --branch data https://github.com/zhengkai/ipset.git ipset-data
@@ -175,7 +175,7 @@ ASN 索引以 `ASN1` 开头，随后为地址族、键宽、两个保留零字�
 
 启用 GitHub Pages 时选择 pages 分支根目录。部署 Worker 需要仓库 Secrets `CLOUDFLARE_ACCOUNT_ID`、`CLOUDFLARE_API_TOKEN` 及变量 `ENABLE_WORKER=true`。
 
-master 上的 [Refresh 工作流](.github/workflows/refresh.yml) 每天 UTC 00:16（北京时间 08:16）计划运行，也支持手动触发。下载、编译或测试失败时不会推送数据。定时更新对 raw、data、pages 使用原子推送和远端版本校验。raw 保留最近 10 个有变化的快照，data 保留固定空根提交和最新快照，pages 仅保留一个根提交。请勿在这三个分支保存手工修改。
+默认分支 `data` 上的 [Refresh 工作流](https://github.com/zhengkai/ipset/blob/data/.github/workflows/refresh.yml) 每天 UTC 00:16（北京时间 08:16）计划运行，也支持手动触发。工作流检出 `master` 构建，Worker 使用同一版本的代码。修改工作流请提交到 `master`，发布时会同步整个 `.github` 目录并更新第二个提交。下载、编译或测试失败时不会推送数据。定时更新对 raw、data、pages 使用原子推送和远端版本校验。raw 保留最近 10 个有变化的快照，data 保留上述三个提交，pages 仅保留一个根提交。请勿在这三个分支保存手工修改。
 
 仅改网站或 Worker 时复用 data。仅改编译器时用已发布的 raw 重新编译。定时刷新、手动刷新或下载来源和插件变更时重新抓取。五份查询索引逐字节一致时，保留 `manifest.updated` 和 MMDB 的 `build_epoch`，它们表示查询索引的更新时间。
 

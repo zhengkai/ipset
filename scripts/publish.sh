@@ -39,19 +39,27 @@ refs=()
 indexes_changed=false
 pages_changed=false
 
-# Keep a common ancestor for readers rebasing onto a replaced data snapshot.
-# Only the first publish and migration from the old single commit need a root.
+# Keep the original empty root and reuse the second commit until .github changes.
 data_parent() {
-  local tip=$1 empty root
+  local tip=$1 config_tree=$2 empty root="" config
   empty=$(git mktree </dev/null)
   if [[ -n "$tip" ]]; then
     root=$(git rev-list --max-parents=0 "$tip")
-    if [[ $(git rev-parse "$root^{tree}") == "$empty" ]]; then
-      echo "$root"
+    if [[ $(git rev-parse "$root^{tree}") != "$empty" ]]; then
+      root=""
+    fi
+  fi
+  if [[ -z "$root" ]]; then
+    root=$(git commit-tree "$empty" -m "chore: 初始化 data 分支")
+  else
+    config=$(git show -s --format=%P "$tip")
+    if [[ -n "$config" && $(git show -s --format=%P "$config") == "$root" &&
+          $(git rev-parse "$config^{tree}") == "$config_tree" ]]; then
+      echo "$config"
       return
     fi
   fi
-  git commit-tree "$empty" -m "chore: 初始化 data 分支"
+  git commit-tree "$config_tree" -p "$root" -m "ci: 同步 data 分支的 GitHub 配置"
 }
 
 # Reparent the nine newest snapshots when pruning; preserve dates and messages.
@@ -81,12 +89,16 @@ for branch in "${branches[@]}"; do
     [[ $(git rev-parse FETCH_HEAD) == "$old" ]] || exit 1
   fi
   git read-tree --empty
-  git --work-tree="$PWD/build/$branch" add --force --all -- .
-  tree=$(git write-tree)
   parent=""
   if [[ $branch == data ]]; then
-    parent=$(data_parent "$old")
+    git read-tree --prefix=.github/ HEAD:.github
+    config_tree=$(git write-tree)
+    parent=$(data_parent "$old" "$config_tree")
+    git --work-tree="$PWD/build/data" add --force --all -- . ':(exclude).github'
+  else
+    git --work-tree="$PWD/build/$branch" add --force --all -- .
   fi
+  tree=$(git write-tree)
   if [[ -n "$old" && "$tree" == "$(git rev-parse "$old^{tree}")" ]]; then
     if [[ $branch == raw || $(git show -s --format=%P "$old") == "$parent" ]]; then
       echo "$branch unchanged"

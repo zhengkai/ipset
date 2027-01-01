@@ -69,6 +69,6 @@ data 目录，只保留最后结果，1 个 commit
 - 每次打开 Pages 请求一次无参数 API，将访客公网 IP 放在「试一试」末尾。没有可恢复的查询时，直接使用同一响应填入地址并展示归属。自动展示不加载本地索引，手动输入或切换模式后不能回填迟到的结果。单查和批量输入为空或全空白时禁用并灰显查询按钮。
 - Pages 操作图标从 Tabler Icons 官方仓库选取 SVG，沿用 web/icons.svg 中的本地 symbol 和许可信息，图标跟随文字颜色。Worker 的 /web 和 /web/ 固定跳转到 https://zhengkai.github.io/ipset/ 。
 - 全球 ASN 由 RIPE RIS 路由和 RIPE NCC 的 asn.txt 离线生成，Pages 和 Worker 共用 asn4.bin、asn6.bin。单一来源用顶层 asn 对象返回 number、name，多个用 asns 数组，未命中则省略。isp 仅包含 id 和 name，来源在 README 说明。网页从顶层读取运营商 ASN。厂商详情中的数字编号保留。
-- 维护者更新了 data 的提交约定。仅保留一份数据快照，另有固定不变的空根提交，共两个提交。每次发布只替换第二个提交，未变化时不重写。读者可在干净的 data 工作区执行 git pull --rebase。pages 仍只有一个根提交。
+- 维护者将默认分支改为 data。data 固定保留三个提交，依次是原有空根提交、仅含 master 的 .github 目录的配置提交和最新数据快照。配置未变时只替换第三个提交，全部未变时不重写。定时和手动 Refresh 从默认分支触发，构建与 Worker 部署始终使用同一版 master 代码。读者可在干净的 data 工作区执行 git pull --rebase。pages 仍只有一个根提交。
 - data 分支五份二进制索引放在 bin/，同名 JSON 数组放在根目录，每项 start、end 均包含在区间内。下载 JSON 只随 data 发布，Worker 从 bin/ 导入索引，Pages 继续在网站根目录提供原有 .bin 路径。仅下载 JSON 变化不触发这两项部署。
 - data 分支根目录的 README.md 源文件在 master 的 data/README.md。修改下载路径或格式时同步更新，构建脚本随快照复制该文件，修改说明时复用已发布的 raw。

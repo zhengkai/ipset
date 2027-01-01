@@ -51,6 +51,6 @@ git clone --single-branch --branch data https://github.com/zhengkai/ipset.git ip
 git -C ipset-data pull --rebase
 ```
 
-分支始终保留一个固定的空根提交和一个最新快照。每次更新都会替换快照，请将自己的修改和历史备份放在其他目录。
+分支保留三个提交，依次是固定的空根提交、仅含 `.github` 的配置提交和最新数据快照。日常更新只替换第三个提交。请将自己的修改和历史备份放在其他目录。
 
 国家或地区数据来自五家区域互联网注册机构，路由来自 RIPE RIS，ASN 名称主要来自 RIPE NCC。使用或分发前请查看[数据来源及说明](https://github.com/zhengkai/ipset/blob/master/README.md#数据)和各来源的使用条款。
