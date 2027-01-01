@@ -11,7 +11,7 @@
 
 - [x] 已创建 [pages 分支](https://github.com/zhengkai/ipset/tree/pages)，根目录包含静态网页、两份索引、清单及 .nojekyll，始终只保留一个提交。
 - [ ] 在 [Settings → Pages](https://github.com/zhengkai/ipset/settings/pages) 选择 **Deploy from a branch → pages → / (root) → Save**。若已使用 GitHub Actions 发布来源，也可保留现状，工作流会从 pages 分支取文件。
-- [ ] 确认没有设置 `ENABLE_PAGES=false`。默认令牌的推送[不会自动触发 Pages 构建](https://docs.github.com/en/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site)，Refresh 会在分支模式下主动请求构建，需要 pages: write。
+- [x] 已验证 Pages 自动发布。2027-01-01 推送网页改动后，工作流生成单提交分支，公网首页和全部静态文件均与该分支一致。保留默认设置或 `ENABLE_PAGES=true` 即可，工作流已声明所需权限。
 - [ ] 打开部署结果里的网址，默认是 https://zhengkai.github.io/ipset/ 。在桌面和手机检查单个及批量查询，测试 IPv4、IPv6、内网地址和错误输入。页面无须配置 Worker 域名。
 
 ## 3. Cloudflare Workers
