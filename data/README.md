@@ -1,6 +1,6 @@
 # IPSet 数据下载
 
-[在线查询](https://ipset.9farm.com/web) · [API 文档](https://github.com/zhengkai/ipset/blob/master/README.md#worker-api) · [API 示例](https://ipset.9farm.com/?ip=101.6.6.6) · [源码与构建说明](https://github.com/zhengkai/ipset/tree/master) · [原始数据](https://github.com/zhengkai/ipset/tree/raw)
+[在线查询](https://zhengkai.github.io/ipset/) · [API 文档](https://github.com/zhengkai/ipset/blob/master/README.md#worker-api) · [API 示例](https://ipset.9farm.com/?ip=101.6.6.6) · [源码与构建说明](https://github.com/zhengkai/ipset/tree/master) · [原始数据](https://github.com/zhengkai/ipset/tree/raw)
 
 默认分支 `data` 提供可直接使用的 IP 数据，每天自动检查更新。[manifest.json](./manifest.json) 中的 `updated` 表示查询索引最后一次变化的时间（UTC）。国家或地区代码表示 IP 地址的登记地，实际使用地可能不同。
 

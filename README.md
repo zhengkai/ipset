@@ -1,6 +1,6 @@
 # IPSet
 
-**[在线查询](https://ipset.9farm.com/web) · [数据下载](https://github.com/zhengkai/ipset#按用途下载) · [API 文档](#worker-api)**
+**[在线查询](https://zhengkai.github.io/ipset/) · [数据下载](https://github.com/zhengkai/ipset#按用途下载) · [API 文档](#worker-api)**
 
 直接在浏览器中输入 IPv4 或 IPv6，点击「查询」查看登记国家或地区。选择「批量查询」可一次粘贴最多 1,000 个地址，支持换行、逗号或空格分隔，结果可一键复制。无需 GitHub 账号、Fork 仓库或运行工作流。
 
@@ -55,7 +55,7 @@ git -C ipset-data pull --rebase
 
 [在线示例](https://ipset.9farm.com/?ip=8.8.8.8)
 
-在浏览器打开 [ipset.9farm.com/web](https://ipset.9farm.com/web) 即可进入查询页。`GET` 和 `HEAD` 访问 `/web` 或 `/web/` 会收到 302 跳转，查询参数不会转发。
+浏览器可直接打开[在线查询页](https://zhengkai.github.io/ipset/)。为兼容旧链接，`GET` 和 `HEAD` 访问 `/web` 或 `/web/` 会收到 302 跳转，查询参数不会转发。
 
 ```bash
 base=https://ipset.9farm.com
