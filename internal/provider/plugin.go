@@ -91,7 +91,6 @@ type Route struct {
 
 // ISP identifies an origin network independently of any published cloud list.
 type ISP struct {
-	ID     string `json:"id"`
-	Name   string `json:"name"`
-	Source string `json:"source"`
+	ID   string `json:"id"`
+	Name string `json:"name"`
 }

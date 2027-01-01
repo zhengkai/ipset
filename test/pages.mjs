@@ -185,8 +185,8 @@ assert.deepEqual(networks.slice(2,9).map(row => row.isp.name), [
 ])
 assert.deepEqual(networks[2], {ip:ips[2],country:"CN",
   asn:{number:4134, name:"China Telecom"},
-  isp:{id:"china-telecom", name:"电信", source:"RIPE RIS"}})
-assert.deepEqual(networks[3].isp, {id:"china-unicom", name:"联通", source:"RIPE RIS"})
+  isp:{id:"china-telecom", name:"电信"}})
+assert.deepEqual(networks[3].isp, {id:"china-unicom", name:"联通"})
 assert.deepEqual(networks[3].asns, [
   {number:4837, name:"CHINA UNICOM China169 Backbone"},
   {number:9929, name:"CHINA UNICOM Industrial Internet Backbone"}
@@ -204,6 +204,7 @@ assert.match(copied, /联通 · AS4837, AS9929/)
 assert.doesNotMatch(copied, /RIPE RIS/)
 
 const legacy = JSON.parse(saved())
+legacy.answers[1].isp.source = "RIPE RIS"
 legacy.answers[2].isp.asn = 4134
 legacy.answers[3].isp.asns = [4837,9929]
 storage.set("ipset.lastQuery.v1", JSON.stringify(legacy))

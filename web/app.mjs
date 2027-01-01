@@ -83,12 +83,9 @@ function restoreQuery() {
     if (addresses.length > 1000 || addresses.length !== answers.length || !answers.some(Boolean) ||
         !answers.every((row, i) => parseIP(addresses[i])
           ? validResult(row) && row.ip === addresses[i] : row === null)) return false
-    // Older snapshots duplicated the top-level origins inside isp.
+    // Older snapshots also stored ASN and source fields inside isp.
     for (const row of answers) {
-      if (row?.isp) {
-        delete row.isp.asn
-        delete row.isp.asns
-      }
+      if (row?.isp) row.isp = {id:row.isp.id, name:row.isp.name}
     }
     mode(batch, false)
     field.value = text
