@@ -42,10 +42,10 @@
         <small class="notice">本地地址库加载期间，查询的有效 IP 会发送给 Cloudflare Worker。勾选“仅本地查询”可关闭发送。</small>
       </form>
       <noscript>请启用 JavaScript，以便浏览器在本地查询地址库。</noscript>
-      <div id="message" role="status"></div>
+      <div class="feedback"><div id="message" role="status"></div></div>
       <div id="result" hidden>
         <div class="row">
-          <h2>查询结果</h2>
+          <h2 id="result-title">查询结果</h2>
           <div class="actions">
             <button type="button" id="clear">清空</button>
             <button type="button" id="copy">复制结果</button>

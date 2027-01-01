@@ -24,11 +24,12 @@ win.fetch = (url, options) => {
 }
 async function submit(field, value) {
   get(field).value = value
+  get(field).dispatchEvent(new win.Event("input", {bubbles:true}))
   get("button[type=submit]").click()
-  while (get("#result").hidden && !get("#message").textContent.includes("失败")) {
+  while (get("#result").getAttribute("aria-busy") === "true") {
     await new Promise(resolve => setTimeout(resolve, 20))
   }
-  check(!get("#result").hidden, get("#message").textContent)
+  check(!get("#result").hidden && !get("#message").textContent, get("#message").textContent)
   return [...page.querySelectorAll("tbody tr")].map(row => [...row.cells].map(c => c.textContent))
 }
 try {
@@ -38,6 +39,23 @@ try {
   check(get("#curl").textContent.includes("?ip=192.0.2.1"), "Incorrect GET command")
   check(get("#json .json-key") && get("#json .json-string"), "JSON highlighting missing")
   check(JSON.parse(get("#json").textContent).provider === "microsoft", "Incorrect single JSON")
+  const result = get("#result")
+  for (const width of [375, 1280]) {
+    frame.width = width
+    const height = result.offsetHeight
+    const below = get(".info").getBoundingClientRect().top
+    const json = get("#json").textContent
+    const next = submit("#ip", width === 375 ? "2001:db8:1::1" : "10.0.1.4")
+    check(result.inert && win.getComputedStyle(result).opacity < 1, "Previous result still active")
+    check(result.offsetHeight === height && get(".info").getBoundingClientRect().top === below,
+      "Loading moved the page at " + width)
+    const overlay = get("#message").getBoundingClientRect()
+    const box = result.getBoundingClientRect()
+    check(overlay.top > box.top && overlay.bottom < box.bottom && overlay.height > 0, "Missing overlay")
+    check(get("#json").textContent === json, "Preview cleared before response")
+    const updated = await next
+    check(!result.inert && updated[0][0] === get("#ip").value, "New result missing")
+  }
   get("#batch").click()
   const rows = await submit("textarea", "10.0.1.4 2001:db8:1::1 127.0.0.1 invalid 198.51.100.128 192.0.2.1")
   check(rows.map(row => row[2]).join() === "CN,US,XX,—,XX,XX", "Wrong country results")

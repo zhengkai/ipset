@@ -57,7 +57,24 @@ strong { display:block; margin-top:7px; font:600 28px var(--mono); letter-spacin
 .downloads [download]:hover { background:#dfebff; text-decoration:none }
 .downloads .bundle { background:var(--blue); color:white; padding:10px 16px }
 .downloads .bundle:hover { background:#1046b4 }
+.feedback { position:relative; display:flow-root }
 #message:not(:empty),#result { border-top:1px solid var(--line); margin-top:24px; padding-top:22px }
+#result[aria-busy=true] { opacity:.3 }
+/* Keep the indicator near the table header even for a thousand rows. */
+.feedback:has(+ #result[aria-busy=true]:not([hidden])) #message {
+  position:absolute; z-index:1; top:92px; left:50%; transform:translateX(-50%);
+  margin:0; padding:9px 18px; white-space:nowrap; display:flex; align-items:center; gap:9px;
+  color:var(--blue); font-weight:600; background:white; border:1px solid var(--line);
+  border-radius:24px; box-shadow:0 4px 18px #2346821a;
+}
+.feedback:has(+ #result[aria-busy=true]) #message::before {
+  content:""; display:inline-block; width:14px; height:14px; border-radius:50%;
+  border:2px solid #dce8ff; border-top-color:var(--blue); vertical-align:middle;
+}
+@media (prefers-reduced-motion:no-preference) {
+  #message::before { animation:spin .8s linear infinite }
+}
+@keyframes spin { to { transform:rotate(360deg) } }
 table { width:100%; margin-top:14px; text-align:left; border-collapse:collapse; table-layout:fixed; font-size:14px }
 th,td { padding:10px 8px; overflow-wrap:anywhere }
 th { background:#f5f8fc; font-weight:500; color:var(--muted) }

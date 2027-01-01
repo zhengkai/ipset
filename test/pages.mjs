@@ -80,11 +80,33 @@ assert.deepEqual(JSON.parse(get("#json").textContent),
 assert.match(get("#api-note").textContent, /已跳过/)
 assert.deepEqual(rows().map(r => r[3]), ["AWS · us-east-1 · AMAZON","Google","Cloudflare · 10.0.1.16/28","AWS · us-east-1 · AMAZON",""])
 get("#local-only").checked = true
+const previous = get("#json").textContent
+get("textarea").value = "10.0.1.12"
+get("form").oninput()
+assert.equal(get("#result").hidden, false)
+assert.equal(get("#json").textContent, previous)
+const superseded = submit()
+get("textarea").value = "10.0.1.4"
 const waiting = submit()
+assert.equal(get("#result").inert, true)
+assert.equal(get("#result")["aria-busy"], "true")
+assert.equal(get("#json").textContent, previous)
 assert.equal(requests.length, 2)
 release()
-await waiting
+await Promise.all([superseded, waiting])
+assert.equal(get("#result").inert, false)
+assert.equal(get("#message").textContent, "")
+assert.deepEqual(rows().map(r => r[0]), ["10.0.1.4"])
 assert.equal(requests.length, 2)
+const fetchFiles = globalThis.fetch
+globalThis.fetch = async () => { throw new Error("offline") }
+get("textarea").value = "2001:db8:1::1"
+await submit()
+assert.equal(get("#result").inert, false)
+assert.match(get("#message").textContent, /查询失败/)
+assert.equal(get("#result-title").textContent, "上次结果")
+assert.deepEqual(rows().map(r => r[0]), ["10.0.1.4"])
+globalThis.fetch = fetchFiles
 get("#local-only").checked = false
 offline = true
 get("textarea").value = "10.0.1.4\n2001:db8:1::1，127.0.0.1 invalid"

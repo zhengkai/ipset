@@ -20,17 +20,22 @@ function providerLabel(row) {
     .filter(Boolean).join(" · ")
 }
 
-function reset() {
+function setLoading(loading) {
+  result.inert = loading
+  result.setAttribute("aria-busy", String(loading))
+  message.textContent = loading ? "正在查询…" : ""
+}
+
+function cancelQuery() {
   active?.abort()
   revision++
-  clearPreview()
-  result.hidden = true
-  message.textContent = ""
+  setLoading(false)
+  $("#result-title").textContent = "上次结果"
   $("#copy").textContent = "复制结果"
 }
 
 function mode(batch) {
-  reset()
+  cancelQuery()
   input.hidden = batch
   area.hidden = !batch
   $("#single").setAttribute("aria-pressed", !batch)
@@ -42,13 +47,15 @@ function mode(batch) {
 $("#single").onclick = () => mode(false)
 $("#batch").onclick = () => mode(true)
 $("#clear").onclick = () => {
+  cancelQuery()
   field.value = ""
+  result.hidden = true
   $("tbody").replaceChildren()
   $("#copy").onclick = null
-  reset()
+  clearPreview()
   field.focus()
 }
-$("form").oninput = reset
+$("form").oninput = cancelQuery
 for (const button of document.querySelectorAll(".examples button")) {
   button.onclick = () => {
     field.value = field === area && field.value.trim()
@@ -59,7 +66,7 @@ for (const button of document.querySelectorAll(".examples button")) {
 
 $("form").onsubmit = async event => {
   event.preventDefault()
-  reset()
+  cancelQuery()
   const id = revision
   const text = field.value.trim()
   if (!text) {
@@ -74,12 +81,15 @@ $("form").onsubmit = async event => {
   }
   const endpoint = $("#local-only").checked ? null : $("form").dataset.worker
   active = new AbortController()
-  message.textContent = "正在查询…"
+  setLoading(true)
   let answers
   try {
     answers = await query(addresses, endpoint, active.signal)
   } catch {
-    if (id === revision) message.textContent = "查询失败，请检查网络后重试。"
+    if (id === revision) {
+      setLoading(false)
+      message.textContent = "查询失败，请检查网络后重试。"
+    }
     return
   }
   if (id !== revision) return
@@ -94,13 +104,15 @@ $("form").onsubmit = async event => {
     const tr = body.insertRow()
     for (const value of row) tr.insertCell().textContent = value
   }
-  message.textContent = ""
+  setLoading(false)
+  $("#result-title").textContent = "查询结果"
   const invalid = rows.filter(row => row[2] === "—").length
   const unknown = rows.filter(row => row[2] === "XX").length
   $("#summary").textContent = field === area
     ? `共 ${rows.length} 个地址 · 已识别 ${rows.length - invalid - unknown} · 未知 ${unknown} · 格式错误 ${invalid}`
     : ""
   result.hidden = false
+  clearPreview()
   showPreview(answers, field === area, $("form").dataset.worker)
   $("#copy").onclick = async () => {
     try {
