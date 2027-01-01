@@ -1,15 +1,6 @@
 # 首次上线
 
-## 1. 发布代码
-
-- [ ] 如果改动仍在工作区，在有 Git 写权限和网络的环境提交到 master 并推送。已发布则跳过。当前隔离环境的 .git 只读，另有本地提交包 tmp/ipset.bundle 可用 `git bundle verify tmp/ipset.bundle` 核验。直接提交工作区时执行以下命令。
-
-```bash
-git add -- .github .gitignore AGENTS.md README.md TODO.md cmd go.mod go.sum scripts test think web worker wrangler.toml
-git diff --cached --check
-git commit -m "feat: 构建 RIR 地址库、Pages 本地查询和 Worker API"
-git push origin master
-```
+## 1. 首次生成数据
 
 - [ ] 在 GitHub 确认默认分支是 master，允许 Actions 运行。Refresh 需要 contents: write。若有分支规则，确保工作流可以创建和重写 raw、data，保留 master 的保护措施。
 - [ ] 在 [Actions → Refresh](https://github.com/zhengkai/ipset/actions/workflows/refresh.yml) 选择 Run workflow，使用 master。第一次先不设置部署开关。检查五份原文、[统计清单](https://github.com/zhengkai/ipset/blob/data/manifest.json)、分国文本和 country.mmdb。数据分支自动创建，无需手动准备。
