@@ -8,6 +8,7 @@ on:
     paths:
       - 'web/**'
       - 'scripts/pages.sh'
+      - 'scripts/publish.sh'
       - '.github/workflows/refresh.yml'
 
 concurrency:
@@ -57,17 +58,19 @@ jobs:
       - run: scripts/publish.sh
         id: publish
         if: steps.data.outputs.reuse != 'true'
+      - run: scripts/publish.sh --pages-only
+        if: steps.data.outputs.reuse == 'true'
 
   site:
     needs: refresh
     if: vars.ENABLE_PAGES != 'false'
     runs-on: ubuntu-latest
     permissions:
-      pages: read
+      pages: write
     outputs:
       enabled: ${{ steps.config.outputs.enabled }}
     steps:
-      - name: Check Pages source
+      - name: Publish the pages branch using the configured Pages source
         id: config
         env:
           GH_TOKEN: ${{ github.token }}
@@ -81,8 +84,11 @@ jobs:
           esac
           if [[ "$source" == workflow ]]; then
             echo "enabled=true" >> "$GITHUB_OUTPUT"
+          elif [[ "$source" == legacy ]] && jq -e '.source.branch == "pages" and .source.path == "/"' "$RUNNER_TEMP/pages.json" >/dev/null; then
+            # A push with GITHUB_TOKEN does not trigger a Pages build.
+            gh api --method POST "repos/$GITHUB_REPOSITORY/pages/builds"
           else
-            echo "::notice::To publish the website, select GitHub Actions in Settings → Pages → Source."
+            echo "::notice::Choose Deploy from a branch → pages → / (root) in Settings → Pages."
           fi
 
   pages:
@@ -98,14 +104,12 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v6
-      - uses: actions/checkout@v6
         with:
-          ref: data
-          path: build/data
-      - run: scripts/pages.sh
+          ref: pages
+          persist-credentials: false
       - uses: actions/upload-pages-artifact@v4
         with:
-          path: build/pages
+          path: .
       - id: deployment
         uses: actions/deploy-pages@v4
 

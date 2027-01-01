@@ -69,6 +69,6 @@ IPv4 键为 4 字节。IPv6 区间全部对齐到 /64 时只存高 8 字节，�
 
 ## 维护与自动更新
 
-首次部署见[维护者清单](TODO.md)。网站改动推送至 master 后自动使用已发布的数据构建 Pages，没有 data 分支时会先生成首份快照。Pages 独立于 Worker 运行。
+网页源码在 master 的 `web/`，完整静态站点发布到 [pages 分支](https://github.com/zhengkai/ipset/tree/pages) 根目录。网站改动推送至 master 后自动复用 data 的两份索引和清单，没有 data 分支时会先生成首份快照。网站独立于 Worker 运行，首次部署见[维护者清单](TODO.md)。
 
-master 上的 [Refresh 工作流](.github/workflows/refresh.yml) 每天 UTC 00:16（北京时间 08:16）计划运行，也支持手动触发。下载、编译或测试失败时不会推送数据。发布使用原子推送和远端版本校验。raw 保留最近 10 个有变化的快照，data 始终只有一个根提交。请勿在这两个分支保存手工修改。
+master 上的 [Refresh 工作流](.github/workflows/refresh.yml) 每天 UTC 00:16（北京时间 08:16）计划运行，也支持手动触发。下载、编译或测试失败时不会推送数据。定时更新对 raw、data、pages 使用原子推送和远端版本校验。raw 保留最近 10 个有变化的快照，data 和 pages 各保留一个根提交。请勿在这三个分支保存手工修改。

@@ -4,13 +4,14 @@
 
 ## 1. 首次生成数据
 
-- [ ] 在 GitHub 确认默认分支是 master，允许 Actions 运行。Refresh 需要 contents: write。若有分支规则，确保工作流可以创建和重写 raw、data，保留 master 的保护措施。
+- [ ] 在 GitHub 确认默认分支是 master，允许 Actions 运行。Refresh 需要 contents: write。若有分支规则，确保工作流可以创建和重写 raw、data、pages，保留 master 的保护措施。
 - [x] 2027-01-01 已确认首份正式数据发布。用 raw 五份原文重建的[统计清单](https://github.com/zhengkai/ipset/blob/data/manifest.json)、分国文本、索引和 country.mmdb 与 data 分支逐文件一致。
 
 ## 2. GitHub Pages
 
-- [ ] [Settings → Pages](https://github.com/zhengkai/ipset/settings/pages) 的 Source 选择 GitHub Actions。
-- [ ] 下一次定时更新或网页改动推送将自动检测 Pages 配置并部署，无需额外变量。若之前设过 `ENABLE_PAGES=false`，请删除该变量。需要立即上线时，维护者可手动触发 Refresh。
+- [x] 已创建 [pages 分支](https://github.com/zhengkai/ipset/tree/pages)，根目录包含静态网页、两份索引、清单及 .nojekyll，始终只保留一个提交。
+- [ ] 在 [Settings → Pages](https://github.com/zhengkai/ipset/settings/pages) 选择 **Deploy from a branch → pages → / (root) → Save**。若已使用 GitHub Actions 发布来源，也可保留现状，工作流会从 pages 分支取文件。
+- [ ] 确认没有设置 `ENABLE_PAGES=false`。默认令牌的推送[不会自动触发 Pages 构建](https://docs.github.com/en/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site)，Refresh 会在分支模式下主动请求构建，需要 pages: write。
 - [ ] 打开部署结果里的网址，默认是 https://zhengkai.github.io/ipset/ 。在桌面和手机检查单个及批量查询，测试 IPv4、IPv6、内网地址和错误输入。页面无须配置 Worker 域名。
 
 ## 3. Cloudflare Workers
@@ -28,7 +29,7 @@ curl -fsS "$base/"                            # 当前访问地址
 curl -i "$base/?ip=invalid"                   # HTTP 400
 ```
 
-- [ ] 在 Worker 控制台核对 CPU 用时和请求量，按实际需要绑定自定义域名。两个开关各自独立，关闭只停止后续部署，不会撤销已部署服务。
+- [ ] 在 Worker 控制台核对 CPU 用时和请求量，按实际需要绑定自定义域名。关闭 Worker 开关只停止后续部署，不会撤销已部署服务。
 
 ## 4. 切换旧项目
 

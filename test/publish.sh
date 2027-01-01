@@ -1,10 +1,12 @@
 #!/usr/bin/env bash
 set -euo pipefail
-script=$PWD/scripts/publish.sh
 dir=$(mktemp -d)
 trap 'rm -rf "$dir"' EXIT
 git init --quiet --bare "$dir/origin"
 git init --quiet -b master "$dir/repo"
+mkdir "$dir/repo/scripts"
+cp scripts/{pages,publish}.sh "$dir/repo/scripts/"
+cp -R web "$dir/repo/"
 cd "$dir/repo"
 git remote add origin "$dir/origin"
 echo private >source
@@ -16,15 +18,34 @@ for f in build/raw/{apnic,afrinic,arin,lacnic,ripencc}.txt build/data/{ipv4.bin,
 done
 echo '{"legacy":false,"ipv4":{"ranges":1},"ipv6":{"ranges":1}}' >build/data/manifest.json
 echo obsolete >build/data/obsolete
+echo obsolete >web/obsolete
 for n in {1..12}; do
   echo "$n" >build/raw/apnic.txt
   echo "$n" >build/data/ipv4.bin
-  "$script"
-  rm -f build/data/obsolete
+  scripts/publish.sh
+  rm -f build/data/obsolete web/obsolete
 done
 raw=$(git rev-parse origin/raw)
 data=$(git rev-parse origin/data)
-"$script"
+pages=$(git rev-parse origin/pages)
+scripts/publish.sh
+[[ $pages == "$(git rev-parse origin/pages)" ]]
+[[ $(git rev-list --count origin/pages) == 1 ]]
+git cat-file -e origin/pages:.nojekyll
+git show origin/pages:index.html | cmp web/index.html -
+for file in obsolete country.mmdb source; do
+  if git cat-file -e "origin/pages:$file" 2>/dev/null; then exit 1; fi
+done
+
+# Website-only updates must work without any local raw or compiled data.
+rm -rf build
+echo 'updated' >web/index.html
+scripts/publish.sh --pages-only
+[[ $(git show origin/pages:index.html) == updated ]]
+[[ $(git rev-list --count origin/pages) == 1 ]]
+for file in ipv4.bin ipv6.bin manifest.json; do
+  [[ $(git rev-parse "origin/pages:$file") == "$(git rev-parse "origin/data:$file")" ]]
+done
 [[ $raw == "$(git rev-parse origin/raw)" && $data == "$(git rev-parse origin/data)" ]]
 [[ $(git rev-list --count origin/raw) == 10 && $(git rev-list --count origin/data) == 1 ]]
 [[ $(git show origin/raw~9:apnic.txt) == 3 && $(git show origin/data:ipv4.bin) == 12 ]]

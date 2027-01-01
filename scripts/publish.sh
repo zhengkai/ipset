@@ -2,18 +2,37 @@
 # Run from the root of the master checkout. Never check out an output branch.
 set -euo pipefail
 [[ $(git branch --show-current) == master ]] || { echo 'Expected master' >&2; exit 1; }
-jq -e '.legacy == false and .ipv4.ranges > 0 and .ipv6.ranges > 0' build/data/manifest.json >/dev/null
-for file in build/raw/{apnic,afrinic,arin,lacnic,ripencc}.txt build/data/{ipv4.bin,ipv6.bin,country.mmdb}; do
-  test -s "$file"
-done
 
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
+case ${1:-} in
+  --pages-only)
+    branches=(pages)
+    data="$work/data"
+    mkdir "$data"
+    git fetch --no-tags origin refs/heads/data
+    git archive FETCH_HEAD ipv4.bin ipv6.bin manifest.json | tar -x -C "$data"
+    ;;
+  '')
+    branches=(raw data pages)
+    data=build/data
+    for file in build/raw/{apnic,afrinic,arin,lacnic,ripencc}.txt build/data/country.mmdb; do
+      test -s "$file"
+    done
+    ;;
+  *) echo "Usage: $0 [--pages-only]" >&2; exit 1 ;;
+esac
+jq -e '.legacy == false and .ipv4.ranges > 0 and .ipv6.ranges > 0' "$data/manifest.json" >/dev/null
+scripts/pages.sh "$data"
+for file in build/pages/{index.html,ipv4.bin,ipv6.bin}; do
+  test -s "$file"
+done
+
 export GIT_INDEX_FILE="$work/index"
 export GIT_AUTHOR_NAME="github-actions[bot]" GIT_AUTHOR_EMAIL="41898282+github-actions[bot]@users.noreply.github.com"
 export GIT_COMMITTER_NAME="$GIT_AUTHOR_NAME" GIT_COMMITTER_EMAIL="$GIT_AUTHOR_EMAIL"
 stamp=$(date -u +'%F %T UTC')
-git ls-remote --heads origin refs/heads/raw refs/heads/data >"$work/refs"
+git ls-remote --heads origin refs/heads/raw refs/heads/data refs/heads/pages >"$work/refs"
 args=()
 refs=()
 
@@ -36,7 +55,7 @@ raw_parent() {
   echo "$parent"
 }
 
-for branch in raw data; do
+for branch in "${branches[@]}"; do
   ref="refs/heads/$branch"
   old=$(awk -v ref="$ref" '$2==ref {print $1}' "$work/refs")
   if [[ -n "$old" ]]; then
@@ -46,7 +65,8 @@ for branch in raw data; do
   git read-tree --empty
   git --work-tree="$PWD/build/$branch" add --force --all -- .
   tree=$(git write-tree)
-  if [[ -n "$old" && "$tree" == "$(git rev-parse "$old^{tree}")" ]]; then
+  if [[ -n "$old" && "$tree" == "$(git rev-parse "$old^{tree}")" ]] &&
+     [[ $branch == raw || -z $(git show -s --format=%P "$old") ]]; then
     echo "$branch unchanged"
     continue
   fi
