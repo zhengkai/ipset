@@ -1,0 +1,8 @@
+{
+  "cloud":"Public",
+  "values":[
+    {"name":"AzureCloud","properties":{"platform":"Azure","region":"","addressPrefixes":["192.0.2.0/25"]}},
+    {"name":"AzureCloud.eastus","properties":{"platform":"Azure","region":"eastus","addressPrefixes":["192.0.2.0/26"]}},
+    {"name":"AzureFrontDoor.Backend","properties":{"platform":"Azure","region":"","addressPrefixes":["192.0.2.32/27"]}}
+  ]
+}

@@ -14,8 +14,8 @@ var Plugin = provider.Plugin{
 		"goog.json":  "https://www.gstatic.com/ipranges/goog.json",
 		"cloud.json": "https://www.gstatic.com/ipranges/cloud.json",
 	},
-	Parse:   parse,
-	Details: details,
+	Parse: parse,
+	Match: details,
 }
 
 func parse(files map[string][]byte) ([]provider.Entry, error) {
@@ -55,9 +55,9 @@ func parse(files map[string][]byte) ([]provider.Entry, error) {
 	return out, nil
 }
 
-func details(matches []provider.Entry) any {
+func details(matches []provider.Entry) (string, any) {
 	regions, _ := provider.Labels(matches)
 	result := map[string]any{"cloud": len(regions) > 0}
 	provider.SetRegions(result, regions)
-	return result
+	return "google", result
 }

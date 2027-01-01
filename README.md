@@ -17,10 +17,10 @@
 | [ipv4/cn.txt](https://raw.githubusercontent.com/zhengkai/ipset/data/ipv4/cn.txt)、[ipv6/cn.txt](https://raw.githubusercontent.com/zhengkai/ipset/data/ipv6/cn.txt) | 国家和地区代码小写，每行一个 CIDR，按地址升序 |
 | [country.mmdb](https://raw.githubusercontent.com/zhengkai/ipset/data/country.mmdb) | MaxMind DB 格式，保留原项目的 country.iso_code、country.names.zh 和 country.names.en |
 | [ipv4.bin](https://raw.githubusercontent.com/zhengkai/ipset/data/ipv4.bin)、[ipv6.bin](https://raw.githubusercontent.com/zhengkai/ipset/data/ipv6.bin) | 无需解压或反序列化的查询索引 |
-| [provider.bin](https://raw.githubusercontent.com/zhengkai/ipset/data/provider.bin) | AWS、Google、Cloudflare 的 IPv4 和 IPv6 合并索引 |
+| [provider.bin](https://raw.githubusercontent.com/zhengkai/ipset/data/provider.bin) | 厂商、公开请求出口和部分路由来源的双栈索引 |
 | [manifest.json](https://raw.githubusercontent.com/zhengkai/ipset/data/manifest.json) | UTC 构建时间、连续地址段数、CIDR 数、冲突区间数和索引大小 |
 
-[raw 分支](https://github.com/zhengkai/ipset/tree/raw) 保存 AFRINIC、APNIC、ARIN、LACNIC 和 RIPE NCC 的原始文本。各来源 URL 见 [下载脚本](scripts/download.sh)。厂商原文保存在同一分支的 `aws/`、`google/`、`cloudflare/` 子目录。分发或使用前请了解各数据源的使用条款。
+[raw 分支](https://github.com/zhengkai/ipset/tree/raw) 保存 AFRINIC、APNIC、ARIN、LACNIC 和 RIPE NCC 的原始文本。各来源 URL 见 [下载脚本](scripts/download.sh)。厂商和路由快照保存在同一分支的 `aws/`、`google/`、`cloudflare/`、`microsoft/`、`openai/` 和 `ris/` 子目录。分发或使用前请了解各数据源的使用条款。
 
 编译器检查各文件的 IPv4 和 IPv6 汇总行及记录数。IPv4 按起点和数量确定区间，IPv6 按前缀长度确定区间。合并相邻同归属地址后切分成精确 CIDR。未分配、保留或登记地冲突的部分不写入分国列表和 MMDB，查询时返回 XX。
 
@@ -59,12 +59,32 @@ curl "$base/" -H 'Content-Type: application/json' -d '{"ips":["8.8.8.8","18.192.
 - [AWS](https://ip-ranges.amazonaws.com/ip-ranges.json) 合并所有命中前缀的服务标签，排序去重后写入 `aws.services`。
 - [Google](https://www.gstatic.com/ipranges/goog.json) 中命中 [Google Cloud](https://www.gstatic.com/ipranges/cloud.json) 的地址带有 `google.cloud: true` 和区域信息，其他 Google 地址为 `false`。AWS 和 Google 单个区域使用 `region`，多个区域使用 `regions` 数组。
 - [Cloudflare](https://www.cloudflare.com/ips/) 仅覆盖官方公布的代理地址段，`cloudflare.cidr` 给出最长匹配前缀。不能据此判断所有 Cloudflare 服务，例如 1.1.1.1。
+- [Microsoft Azure](https://www.microsoft.com/en-us/download/details.aspx?id=56519) 读取公有云的 Service Tags。将区域写入 `microsoft.region` 或 `microsoft.regions`，去重后的服务标签写入 `microsoft.services`。只覆盖该列表中的服务。
+- [OpenAI](https://developers.openai.com/api/docs/bots) 按 [GPTBot](https://openai.com/gptbot.json)、[OAI-SearchBot](https://openai.com/searchbot.json)、[OAI-AdsBot](https://openai.com/adsbot.json) 和 [ChatGPT-User](https://openai.com/chatgpt-user.json) 的公开请求出口匹配。仅表明地址在列表内，不能验证某次请求的身份。若同时命中云厂商，`provider` 保留网络厂商，另附 `openai.services`。单独命中时 `provider` 为 `openai`。
 
-每家厂商独立实现一个 [Go 插件](plugins/)，在 [plugins.go](plugins/plugins.go) 注册。下载或校验失败时整组复用该厂商最近一次能通过校验的原始文件并输出警告。无可用快照或不同厂商覆盖同一 IP 时，构建失败，保留线上数据。
+```json
+{"ip":"104.208.184.192","country":"US","provider":"microsoft","microsoft":{"region":"eastus2","services":["AzureCloud"]},"openai":{"services":["ChatGPT-User"]}}
+```
+
+### 按路由识别的网络
+
+[RIPE NCC 的 RISwhois](https://ris.ripe.net/docs/ris-whois/) 提供 IPv4 和 IPv6 路由快照。以下网络仅依据这些 ASN 发布的路由识别，范围不完整，也无法区分云客户、视频流量或具体产品。ASN 登记可通过表中 ARIN 和 APNIC 的链接核对。
+
+| provider | 机构 | 已核对的来源 ASN |
+| --- | --- | --- |
+| `netflix` | Netflix | [AS2906](https://rdap.arin.net/registry/autnum/2906) |
+| `alibaba` | 阿里巴巴 | [AS37963](https://rdap.apnic.net/autnum/37963)、[AS45102](https://rdap.apnic.net/autnum/45102) |
+| `tencent` | 腾讯 | [AS45090](https://rdap.apnic.net/autnum/45090)、[AS132203](https://rdap.apnic.net/autnum/132203) |
+
+选择最长匹配的路由前缀。项目只采纳至少 10 个 RIS 对等体观测到的来源，标注 `source: "RIPE RIS"`。同一机构的多个来源用 `asns` 数组，单个用 `asn`。来源不明、观测不足或机构冲突时不沿用较短前缀的归属。使用数据前请阅读 [RIS 使用说明](https://www.ripe.net/analyse/internet-measurements/routing-information-service-ris/commercial-use/)。
+
+### 插件与更新
+
+每组来源独立实现一个 [Go 插件](plugins/)，在 [plugins.go](plugins/plugins.go) 注册。三个按路由匹配的网络共享 RIS 插件。下载或校验失败时整组复用上次能通过校验的原始文件并输出警告。无可用快照或两个独立的网络插件覆盖同一 IP 时，构建失败，保留线上数据。
 
 ## 构建与验证
 
-需要 Go 1.27、Bash、curl、Git、jq、Node.js 24+ 和 ShellCheck。Go 使用 golang.org/x/text 提供 MMDB 中的中英文名称。Worker 和 Pages 没有第三方运行时依赖。
+需要 Go 1.27、Bash、gzip、curl、Git、jq、Node.js 24+ 和 ShellCheck。Go 使用 golang.org/x/text 提供 MMDB 中的中英文名称。Worker 和 Pages 没有第三方运行时依赖。GitHub Actions 和装有 google-chrome 的本地环境还会检查桌面与窄屏布局。
 
 ```bash
 test/check.sh                  # 合成快照、查询测试及本地 Git 发布演练
@@ -88,6 +108,8 @@ IPv4 键为 4 字节。IPv6 区间全部对齐到 /64 时只存高 8 字节，�
 
 ## 维护与自动更新
 
-网页源码在 master 的 `web/`，完整静态站点发布到 [pages 分支](https://github.com/zhengkai/ipset/tree/pages) 根目录。网站改动推送至 master 后自动复用 data 的三份索引和清单。编译器或插件变更触发全量重建。自行部署时，可修改或移除 `web/index.html` 表单的 `data-worker` 属性。首次部署见[维护者清单](TODO.md)。
+网页源码在 master 的 `web/`，完整静态站点发布到 [pages 分支](https://github.com/zhengkai/ipset/tree/pages) 根目录。网站改动推送至 master 后自动复用 data 的三份索引和清单。编译器或插件变更触发全量重建。自行部署时，可修改或移除 `web/index.html` 表单的 `data-worker` 属性。未完成的验收和迁移事项见[维护者清单](TODO.md)。
+
+启用 GitHub Pages 时选择 pages 分支根目录。部署 Worker 需要仓库 Secrets `CLOUDFLARE_ACCOUNT_ID`、`CLOUDFLARE_API_TOKEN` 及变量 `ENABLE_WORKER=true`。
 
 master 上的 [Refresh 工作流](.github/workflows/refresh.yml) 每天 UTC 00:16（北京时间 08:16）计划运行，也支持手动触发。下载、编译或测试失败时不会推送数据。定时更新对 raw、data、pages 使用原子推送和远端版本校验。raw 保留最近 10 个有变化的快照，data 和 pages 各保留一个根提交。请勿在这三个分支保存手工修改。

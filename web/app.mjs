@@ -11,8 +11,11 @@ function providerLabel(row) {
   if (!row.provider) return ""
   const details = row[row.provider]
   const region = details.region ?? details.regions?.join(", ")
-  const label = {aws:"AWS", google:details.cloud ? "Google Cloud" : "Google", cloudflare:"Cloudflare"}
-  return [label[row.provider] ?? row.provider, region, details.services?.join(", "), details.cidr]
+  const label = {aws:"AWS", google:details.cloud ? "Google Cloud" : "Google", cloudflare:"Cloudflare",
+    microsoft:"Microsoft Azure", openai:"OpenAI", netflix:"Netflix", alibaba:"Alibaba", tencent:"Tencent"}
+  const agent = row.openai && row.provider !== "openai" ? "OpenAI · " + row.openai.services.join(", ") : ""
+  return [label[row.provider] ?? row.provider, region, details.services?.join(", "), details.cidr,
+    details.asn && "AS" + details.asn, details.asns?.map(n => "AS" + n).join(", "), details.source, agent]
     .filter(Boolean).join(" · ")
 }
 

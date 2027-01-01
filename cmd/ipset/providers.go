@@ -30,6 +30,43 @@ type boundary struct {
 	start bool
 }
 
+// A published application egress list can coexist with a network provider.
+// Two independent network claims still stop publication.
+func providerRecord(ip netip.Addr, active map[*providerRange]bool) ([]byte, error) {
+	groups := map[*provider.Plugin][]provider.Entry{}
+	for r := range active {
+		groups[r.plugin] = append(groups[r.plugin], r.entry)
+	}
+	result := map[string]any{}
+	var network, service string
+	for plugin, rows := range groups {
+		name, details := plugin.Match(rows)
+		if name == "" {
+			continue
+		}
+		if plugin.ServiceOnly {
+			if service != "" {
+				return nil, fmt.Errorf("service overlap at %s: %s and %s", ip, service, name)
+			}
+			service = name
+		} else {
+			if network != "" {
+				return nil, fmt.Errorf("provider overlap at %s: %s and %s", ip, network, name)
+			}
+			network = name
+		}
+		result[name] = details
+	}
+	if network == "" {
+		network = service
+	}
+	if network == "" {
+		return nil, nil
+	}
+	result["provider"] = network
+	return json.Marshal(result)
+}
+
 func writeProviders(raw, dir string, plugins []provider.Plugin) (providerStats, error) {
 	stats := providerStats{Entries: map[string]int{}}
 	var v4, v6 []boundary
@@ -79,27 +116,20 @@ func writeProviders(raw, dir string, plugins []provider.Plugin) (providerStats, 
 			}
 			var id uint16
 			if len(active) > 0 {
-				var plugin *provider.Plugin
-				matches := make([]provider.Entry, 0, len(active))
-				for r := range active {
-					if plugin != nil && r.plugin != plugin {
-						return stats, fmt.Errorf("provider overlap at %s: %s and %s", event.ip, plugin.Name, r.plugin.Name)
-					}
-					plugin = r.plugin
-					matches = append(matches, r.entry)
-				}
-				record, err := json.Marshal(map[string]any{"provider": plugin.Name, plugin.Name: plugin.Details(matches)})
+				record, err := providerRecord(event.ip, active)
 				if err != nil {
 					return stats, err
 				}
-				id = ids[string(record)]
-				if id == 0 {
-					if len(dictionary) >= 1<<16 {
-						return stats, fmt.Errorf("too many provider records")
+				if len(record) > 0 {
+					id = ids[string(record)]
+					if id == 0 {
+						if len(dictionary) >= 1<<16 {
+							return stats, fmt.Errorf("too many provider records")
+						}
+						id = uint16(len(dictionary))
+						dictionary = append(dictionary, record)
+						ids[string(record)] = id
 					}
-					id = uint16(len(dictionary))
-					dictionary = append(dictionary, record)
-					ids[string(record)] = id
 				}
 			}
 			if id != previous {

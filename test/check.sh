@@ -9,6 +9,7 @@ test/publish.sh
 stage=$(mktemp -d)
 trap 'rm -rf "$stage"' EXIT
 cp -R test/fixtures "$stage/raw"
+gzip -n "$stage/raw/ris/IPv4" "$stage/raw/ris/IPv6"
 i=0
 for name in afrinic apnic arin lacnic ripencc; do
   i=$((i+1))
@@ -25,3 +26,6 @@ go run ./cmd/ipset -raw "$stage/raw" -out "$stage/data"
 IPSET_DATA="$stage/data" node --test test/*.test.mjs
 node test/pages.mjs "$stage/data"
 node --check worker/index.mjs
+if [[ ${GITHUB_ACTIONS:-} == true ]] || command -v google-chrome >/dev/null; then
+  node test/browser.mjs "$stage/data"
+fi

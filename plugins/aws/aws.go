@@ -12,7 +12,7 @@ var Plugin = provider.Plugin{
 	Name:    "aws",
 	Sources: map[string]string{"ip-ranges.json": "https://ip-ranges.amazonaws.com/ip-ranges.json"},
 	Parse:   parse,
-	Details: details,
+	Match:   details,
 }
 
 func parse(files map[string][]byte) ([]provider.Entry, error) {
@@ -48,9 +48,9 @@ func parse(files map[string][]byte) ([]provider.Entry, error) {
 	return out, nil
 }
 
-func details(matches []provider.Entry) any {
+func details(matches []provider.Entry) (string, any) {
 	regions, services := provider.Labels(matches)
 	result := map[string]any{"services": services}
 	provider.SetRegions(result, regions)
-	return result
+	return "aws", result
 }

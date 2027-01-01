@@ -1,0 +1,148 @@
+// Package ris attributes observed routes to selected ARIN/APNIC networks.
+// It makes no assertion about the application or the owner of the address.
+package ris
+
+import (
+	"bufio"
+	"bytes"
+	"compress/gzip"
+	"fmt"
+	"net/netip"
+	"slices"
+	"strconv"
+	"strings"
+
+	"github.com/zhengkai/ipset/internal/provider"
+)
+
+var networks = map[uint32]string{
+	2906:  "netflix",
+	37963: "alibaba", 45102: "alibaba",
+	45090: "tencent", 132203: "tencent",
+}
+
+const base = "https://www.ris.ripe.net/dumps/riswhoisdump."
+
+var Plugin = provider.Plugin{
+	Name:    "ris",
+	Sources: map[string]string{"IPv4.gz": base + "IPv4.gz", "IPv6.gz": base + "IPv6.gz"},
+	Parse:   parse, Match: match,
+}
+
+func parse(files map[string][]byte) ([]provider.Entry, error) {
+	var rows []provider.Entry
+	for _, file := range []string{"IPv4.gz", "IPv6.gz"} {
+		routes, err := readDump(files[file], file == "IPv4.gz")
+		if err != nil {
+			return nil, fmt.Errorf("%s: %w", file, err)
+		}
+		rows = append(rows, routes...)
+	}
+	return rows, nil
+}
+
+// RISwhois lists routes in address order, less specific first. Retain only
+// selected routes and their subprefixes. An unrelated more specific route
+// or an ambiguous origin must carve a hole in the surrounding attribution.
+func readDump(data []byte, v4 bool) ([]provider.Entry, error) {
+	in, err := gzip.NewReader(bytes.NewReader(data))
+	if err != nil {
+		return nil, err
+	}
+	defer in.Close()
+	var out []provider.Entry
+	var outer, current netip.Prefix
+	var origins []uint32
+	var ended bool
+	flush := func() {
+		if !current.IsValid() || current.Bits() == 0 {
+			return
+		}
+		if !outer.Contains(current.Addr()) {
+			if !slices.ContainsFunc(origins, func(asn uint32) bool { return networks[asn] != "" }) {
+				return
+			}
+			outer = current
+		}
+		// An unsupported more specific prefix still masks its parent.
+		if len(origins) == 0 {
+			out = append(out, provider.Entry{Prefix: current})
+		}
+		for _, asn := range origins {
+			out = append(out, provider.Entry{Prefix: current, ASN: asn})
+		}
+	}
+	scanner := bufio.NewScanner(in)
+	for scanner.Scan() {
+		line := scanner.Text()
+		if line == "% End of dump" {
+			ended = true
+		}
+		if line == "" || line[0] == '%' {
+			continue
+		}
+		as, rest, ok := strings.Cut(line, "\t")
+		cidr, count, _ := strings.Cut(rest, "\t")
+		peers, err := strconv.Atoi(count)
+		if !ok || err != nil || peers < 0 || ended {
+			return nil, fmt.Errorf("bad route %q", line)
+		}
+		p, err := netip.ParsePrefix(cidr)
+		if err != nil || p.Addr().Is4() != v4 || p != p.Masked() {
+			return nil, fmt.Errorf("bad prefix %q", cidr)
+		}
+		if current != p {
+			if p.Addr().Less(current.Addr()) || (p.Addr() == current.Addr() && p.Bits() < current.Bits()) {
+				return nil, fmt.Errorf("unsorted prefix %s", p)
+			}
+			flush()
+			current = p
+			origins = origins[:0]
+		}
+		// Ignore isolated observations. An AS set counts as an unknown origin.
+		if peers >= 10 && p.Addr().IsGlobalUnicast() && !p.Addr().IsPrivate() {
+			n, err := strconv.ParseUint(as, 10, 32)
+			if err != nil {
+				n = 0
+			}
+			origins = append(origins, uint32(n))
+		}
+	}
+	if err := scanner.Err(); err != nil {
+		return nil, err
+	}
+	flush()
+	if !ended || len(out) == 0 {
+		return nil, fmt.Errorf("empty or incomplete routing dump")
+	}
+	return out, nil
+}
+
+func match(rows []provider.Entry) (string, any) {
+	bits := 0
+	for _, r := range rows {
+		bits = max(bits, r.Prefix.Bits())
+	}
+	var name string
+	var asns []uint32
+	for _, r := range rows {
+		if r.Prefix.Bits() != bits {
+			continue
+		}
+		network := networks[r.ASN]
+		if network == "" || (name != "" && name != network) {
+			return "", nil
+		}
+		name = network
+		asns = append(asns, r.ASN)
+	}
+	slices.Sort(asns)
+	asns = slices.Compact(asns)
+	d := map[string]any{"source": "RIPE RIS"}
+	if len(asns) == 1 {
+		d["asn"] = asns[0]
+	} else {
+		d["asns"] = asns
+	}
+	return name, d
+}

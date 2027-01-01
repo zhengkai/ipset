@@ -15,13 +15,19 @@ type Plugin struct {
 	Name    string
 	Sources map[string]string
 	Parse   func(map[string][]byte) ([]Entry, error)
-	Details func([]Entry) any
+	// Match returns the public provider key and details, or an empty key for a gap.
+	Match func([]Entry) (string, any)
+	// Service lists may overlap their hosting network.
+	ServiceOnly bool
+	// Resolve finds the current versioned file on an official download page.
+	Resolve func([]byte) (string, error)
 }
 
 type Entry struct {
 	Prefix  netip.Prefix
 	Service string
 	Region  string
+	ASN     uint32
 }
 
 func (p Plugin) Read(dir string) ([]Entry, error) {

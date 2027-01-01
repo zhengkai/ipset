@@ -14,8 +14,8 @@ var Plugin = provider.Plugin{
 		"ips-v4": "https://www.cloudflare.com/ips-v4",
 		"ips-v6": "https://www.cloudflare.com/ips-v6",
 	},
-	Parse:   parse,
-	Details: details,
+	Parse: parse,
+	Match: details,
 }
 
 func parse(files map[string][]byte) ([]provider.Entry, error) {
@@ -36,12 +36,12 @@ func parse(files map[string][]byte) ([]provider.Entry, error) {
 	return out, nil
 }
 
-func details(matches []provider.Entry) any {
+func details(matches []provider.Entry) (string, any) {
 	best := matches[0].Prefix
 	for _, r := range matches[1:] {
 		if r.Prefix.Bits() > best.Bits() {
 			best = r.Prefix
 		}
 	}
-	return map[string]string{"cidr": best.String()}
+	return "cloudflare", map[string]string{"cidr": best.String()}
 }

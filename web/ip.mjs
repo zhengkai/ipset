@@ -88,7 +88,7 @@ export function answer(ip, words, country, providers) {
   const match = providers(words)
   if (match) {
     row.provider = match.provider
-    row[match.provider] = match[match.provider]
+    Object.assign(row, match)
   }
   return row
 }

@@ -1,0 +1,58 @@
+<!doctype html>
+<meta charset="utf-8">
+<output>Waiting for checks</output>
+<script type="module">
+const check = (condition, message) => { if (!condition) throw new Error(message) }
+const frame = document.createElement("iframe")
+frame.width = 375
+frame.height = 800
+frame.src = "./index.html"
+const loaded = new Promise(resolve => { frame.onload = resolve })
+document.body.append(frame)
+await loaded
+const page = frame.contentDocument
+const get = selector => page.querySelector(selector)
+const win = frame.contentWindow
+const nativeFetch = win.fetch.bind(win)
+let sent = false
+win.fetch = (url, options) => {
+  if (new URL(url, win.location).origin !== location.origin) {
+    sent = true
+    throw new Error("Unexpected external query")
+  }
+  return nativeFetch(url, options)
+}
+async function submit(field, value) {
+  get(field).value = value
+  get("button[type=submit]").click()
+  while (get("#result").hidden && !get("#message").textContent.includes("失败")) {
+    await new Promise(resolve => setTimeout(resolve, 20))
+  }
+  check(!get("#result").hidden, get("#message").textContent)
+  return [...page.querySelectorAll("tbody tr")].map(row => [...row.cells].map(c => c.textContent))
+}
+try {
+  get("#local-only").click()
+  const single = await submit("#ip", "192.0.2.1")
+  check(single[0][3].includes("OpenAI"), "Missing OpenAI label")
+  get("#batch").click()
+  const rows = await submit("textarea", "10.0.1.4 2001:db8:1::1 127.0.0.1 invalid 198.51.100.128 192.0.2.1")
+  check(rows.map(row => row[2]).join() === "CN,US,XX,—,XX,XX", "Wrong country results")
+  check(rows[4][3].includes("AS37963, AS45102"), "Missing multiple ASNs")
+  check(!sent, "Local mode sent a query")
+  for (const width of [375, 1280]) {
+    frame.width = width
+    const root = page.documentElement
+    check(root.scrollWidth <= root.clientWidth, "Horizontal overflow at " + width)
+    check(get("table").offsetWidth > 0, "Table not visible")
+    for (const td of page.querySelectorAll("td")) {
+      check(td.scrollWidth <= td.clientWidth, "Cell overflow at " + width + " " + td.textContent)
+    }
+  }
+  get("#clear").click()
+  check(get("#result").hidden, "Clear did not hide results")
+  document.querySelector("output").textContent = "Passed"
+} catch (err) {
+  document.querySelector("output").textContent = String(err)
+}
+</script>

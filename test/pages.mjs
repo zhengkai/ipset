@@ -103,4 +103,22 @@ globalThis.fetch = (path, options) => path instanceof URL ? new Promise((resolve
 const local = await query(addresses, endpoint, signal)
 assert.deepEqual(local.map(r => r.google.cloud), [false,true,false])
 assert.equal(canceled, true)
+const expanded = ["192.0.2.1","192.0.2.33","192.0.2.129","198.51.100.1","198.51.100.64",
+  "198.51.100.128","198.51.100.192","198.51.100.224","2001:db8:3::","2001:db8:3::1"]
+const results = await query(expanded, null, signal)
+const batch = await worker(new Request(endpoint,{method:"POST",body:JSON.stringify({ips:expanded})}))
+assert.deepEqual((await batch.json()).results,results)
+assert.deepEqual(results[0], {ip:"192.0.2.1",country:"XX",provider:"microsoft",
+  microsoft:{region:"eastus",services:["AzureCloud"]},openai:{services:["GPTBot","OAI-SearchBot"]}})
+assert.deepEqual(results[1].microsoft.services, ["AzureCloud","AzureFrontDoor.Backend"])
+assert.equal(results[2].provider, "openai")
+assert.deepEqual(results.slice(3).map(r=>r.provider),
+  ["netflix",undefined,"alibaba","tencent",undefined,"tencent",undefined])
+assert.deepEqual(results[3].netflix,{asn:2906,source:"RIPE RIS"})
+assert.deepEqual(results[5].alibaba.asns,[37963,45102])
+get("#batch").onclick()
+get("textarea").value = expanded.join(" ")
+await submit()
+assert.match(rows()[0][3], /Microsoft Azure .* OpenAI .* GPTBot, OAI-SearchBot/)
+assert.match(rows()[5][3], /Alibaba .* AS37963, AS45102 .* RIPE RIS/)
 console.log("Pages cold/warm, offline, local-only, cancellation and batch tests passed")
