@@ -102,6 +102,7 @@ try {
   check(networks[1][3].includes("China Unicom · AS4837, AS9929"), "Missing ISP origins")
   check(networks[2][3].includes("CERNET · AS45576"), "Missing CERNET2")
   check(JSON.parse(get("#json").textContent).results[2].isp.id === "cernet", "Missing ISP JSON")
+  check(JSON.parse(get("#json").textContent).results[2].asn.name === "Tsinghua University", "Missing ASN name")
   for (const link of downloads) {
     check(link.origin === location.origin, "External download")
     const response = await nativeFetch(link.href)

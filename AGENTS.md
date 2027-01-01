@@ -59,10 +59,11 @@ data 目录，只保留最后结果，1 个 commit
 - 网络厂商冲突仍阻止发布。OpenAI 公布的请求出口可以与网络厂商重叠，保留 provider 和网络详情，另加 openai。由同组路由数据推断的厂商共用 plugins/ris。
 - TODO.md 只留未完成的验收和操作，完成后移除。已验证事实和变更原因写入 think。
 - country.mmdb 每条记录只保存 country.iso_code。网页按需用浏览器的 Intl.DisplayNames 显示英文名称。Go 构建目前只依赖标准库。
-- Refresh 按实际内容变化部署。三份索引相同时沿用上次的索引时间。Pages 看完整网站文件，Worker 看索引、服务代码、配置和共享查询模块。手动勾选 redeploy 可以重试已启用的服务。
+- Refresh 按实际内容变化部署。五份索引相同时沿用上次的索引时间。Pages 看完整网站文件，Worker 看索引、服务代码、配置和共享查询模块。手动勾选 redeploy 可以重试已启用的服务。
 - 厂商列表使用与 provider.bin 相同的有效区间，在 data 和 pages 的 providers/ 提供单家 TXT 和全部 ZIP。新增厂商时同步更新网页底部的下载及官方来源链接，区分厂商自发列表与 RIS 路由。
 - Pages 再次查询时保留上次结果、curl 和 JSON 的高度，加载中淡化结果并叠加提示，等新查询完成再替换，避免内容闪烁和页面跳动。
 - 中国运营商和科研网使用 plugins/ris/china.go 中逐项核对过 APNIC 登记的 ASN。路由匹配结果与已消除冲突的 CN 登记区间取交集，写入独立的 isp 字段，与 provider 共存。TXT 文件名使用 isp.id。不能从路由来源推断实际位置或终端套餐。
 - Pages 面向普通访客，文案简短说明查询、隐私和下载用途。部署平台、加载机制和数据处理细节留在 README，查询页保留 API 示例和官方来源链接。
 - Pages 打开时默认请求一次无参数 API，展示访客公网 IP，直接使用返回的归属信息。自动展示不加载本地索引，手动输入或切换模式后不能回填迟到的结果。单查和批量输入为空或全空白时禁用并灰显查询按钮。
 - Pages 操作图标从 Tabler Icons 官方仓库选取 SVG，沿用 web/icons.svg 中的本地 symbol 和许可信息，图标跟随文字颜色。Worker 的 /web 和 /web/ 固定跳转到 https://zhengkai.github.io/ipset/ 。
+- 全球 ASN 由 RIPE RIS 路由和 RIPE NCC 的 asn.txt 离线生成，Pages 和 Worker 共用 asn4.bin、asn6.bin。单一来源用顶层 asn 对象返回 number、name，多个用 asns 数组，未命中则省略。保留原有 isp 和厂商详情中的数字编号。

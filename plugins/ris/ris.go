@@ -24,12 +24,18 @@ var networks = map[uint32]string{
 const base = "https://www.ris.ripe.net/dumps/riswhoisdump."
 
 var Plugin = provider.Plugin{
-	Name:    "ris",
-	Sources: map[string]string{"IPv4.gz": base + "IPv4.gz", "IPv6.gz": base + "IPv6.gz"},
-	Parse:   parse, Match: match,
+	Name: "ris",
+	Sources: map[string]string{
+		"IPv4.gz": base + "IPv4.gz", "IPv6.gz": base + "IPv6.gz",
+		"asn.txt": "https://ftp.ripe.net/ripe/asnames/asn.txt",
+	},
+	Parse: parse, Match: match,
 }
 
 func parse(files map[string][]byte) ([]provider.Entry, error) {
+	if _, err := Names(files["asn.txt"]); err != nil {
+		return nil, err
+	}
 	var rows []provider.Entry
 	for _, file := range []string{"IPv4.gz", "IPv6.gz"} {
 		routes, err := readDump(files[file], file == "IPv4.gz")
@@ -45,19 +51,9 @@ func parse(files map[string][]byte) ([]provider.Entry, error) {
 // selected routes and their subprefixes. An unrelated more specific route
 // or an ambiguous origin must carve a hole in the surrounding attribution.
 func readDump(data []byte, v4 bool) ([]provider.Entry, error) {
-	in, err := gzip.NewReader(bytes.NewReader(data))
-	if err != nil {
-		return nil, err
-	}
-	defer in.Close()
 	var out []provider.Entry
-	var outer, current netip.Prefix
-	var origins []uint32
-	var ended bool
-	flush := func() {
-		if !current.IsValid() || current.Bits() == 0 {
-			return
-		}
+	var outer netip.Prefix
+	err := Walk(data, v4, func(current netip.Prefix, origins []uint32) {
 		if !outer.Contains(current.Addr()) {
 			if !slices.ContainsFunc(origins, func(asn uint32) bool { return networks[asn] != "" }) {
 				return
@@ -70,6 +66,29 @@ func readDump(data []byte, v4 bool) ([]provider.Entry, error) {
 		}
 		for _, asn := range origins {
 			out = append(out, provider.Entry{Prefix: current, ASN: asn})
+		}
+	})
+	if err == nil && len(out) == 0 {
+		err = fmt.Errorf("no selected routes")
+	}
+	return out, err
+}
+
+// Walk visits each non-default prefix, less specific first at equal addresses.
+// Empty or ambiguous origins mask parent routes. The slice is reused.
+func Walk(data []byte, v4 bool, visit func(netip.Prefix, []uint32)) error {
+	in, err := gzip.NewReader(bytes.NewReader(data))
+	if err != nil {
+		return err
+	}
+	defer in.Close()
+	var current netip.Prefix
+	var origins []uint32
+	var ended bool
+	flush := func() {
+		if current.IsValid() && current.Bits() != 0 {
+			slices.Sort(origins)
+			visit(current, slices.Compact(origins))
 		}
 	}
 	scanner := bufio.NewScanner(in)
@@ -85,15 +104,15 @@ func readDump(data []byte, v4 bool) ([]provider.Entry, error) {
 		cidr, count, _ := strings.Cut(rest, "\t")
 		peers, err := strconv.Atoi(count)
 		if !ok || err != nil || peers < 0 || ended {
-			return nil, fmt.Errorf("bad route %q", line)
+			return fmt.Errorf("bad route %q", line)
 		}
 		p, err := netip.ParsePrefix(cidr)
 		if err != nil || p.Addr().Is4() != v4 || p != p.Masked() {
-			return nil, fmt.Errorf("bad prefix %q", cidr)
+			return fmt.Errorf("bad prefix %q", cidr)
 		}
 		if current != p {
 			if p.Addr().Less(current.Addr()) || (p.Addr() == current.Addr() && p.Bits() < current.Bits()) {
-				return nil, fmt.Errorf("unsorted prefix %s", p)
+				return fmt.Errorf("unsorted prefix %s", p)
 			}
 			flush()
 			current = p
@@ -102,20 +121,21 @@ func readDump(data []byte, v4 bool) ([]provider.Entry, error) {
 		// Ignore isolated observations. An AS set counts as an unknown origin.
 		if peers >= 10 && p.Addr().IsGlobalUnicast() && !p.Addr().IsPrivate() {
 			n, err := strconv.ParseUint(as, 10, 32)
-			if err != nil {
+			// AS_TRANS and private or reserved origin numbers cannot identify a public network.
+			if err != nil || n == 23456 || (n >= 64512 && n <= 65535) || n >= 4200000000 {
 				n = 0
 			}
 			origins = append(origins, uint32(n))
 		}
 	}
 	if err := scanner.Err(); err != nil {
-		return nil, err
+		return err
 	}
 	flush()
-	if !ended || len(out) == 0 {
-		return nil, fmt.Errorf("empty or incomplete routing dump")
+	if !ended || !current.IsValid() {
+		return fmt.Errorf("empty or incomplete routing dump")
 	}
-	return out, nil
+	return nil
 }
 
 func match(rows []provider.Entry) (string, any) {

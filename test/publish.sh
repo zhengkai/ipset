@@ -21,7 +21,7 @@ echo private >source
 git add source
 git -c user.name=test -c user.email=test@example.com commit -qm initial
 mkdir -p build/{raw,data/providers}
-for f in build/raw/{apnic,afrinic,arin,lacnic,ripencc}.txt build/data/{ipv4.bin,ipv6.bin,provider.bin,country.mmdb} \
+for f in build/raw/{apnic,afrinic,arin,lacnic,ripencc}.txt build/data/{ipv4.bin,ipv6.bin,provider.bin,asn4.bin,asn6.bin,country.mmdb} \
   build/data/providers/{aws,google,cloudflare,microsoft,openai,netflix,alibaba,tencent}.txt \
   build/data/providers/{china-telecom,china-unicom,china-mobile,cernet,cstnet,china-tietong,chinabtn}.txt \
   build/data/providers/ipset-providers.zip; do
@@ -56,13 +56,13 @@ check_publish false true --pages-only
 check_publish false false --pages-only
 [[ $(git show origin/pages:index.html) == updated ]]
 [[ $(git rev-list --count origin/pages) == 1 ]]
-for file in ipv4.bin ipv6.bin provider.bin manifest.json providers; do
+for file in ipv4.bin ipv6.bin provider.bin asn4.bin asn6.bin manifest.json providers; do
   [[ $(git rev-parse "origin/pages:$file") == "$(git rev-parse "origin/data:$file")" ]]
 done
 [[ $raw == "$(git rev-parse origin/raw)" && $data == "$(git rev-parse origin/data)" ]]
 [[ $(git rev-list --count origin/raw) == 10 && $(git rev-list --count origin/data) == 1 ]]
 [[ $(git show origin/raw~9:apnic.txt) == 3 && $(git show origin/data:ipv4.bin) == 12 ]]
-[[ $(git ls-tree --name-only origin/data | wc -l) == 6 ]]
+[[ $(git ls-tree --name-only origin/data | wc -l) == 8 ]]
 [[ $(git ls-tree --name-only origin/raw | wc -l) == 5 ]]
 [[ $(git ls-files) == source ]]
 
@@ -79,7 +79,7 @@ check_publish false false
 [[ $data != "$(git rev-parse origin/data)" && $pages == "$(git rev-parse origin/pages)" ]]
 echo refreshed >build/data/providers/aws.txt
 check_publish false true
-for file in provider.bin ipv6.bin; do
+for file in provider.bin ipv6.bin asn4.bin asn6.bin; do
   echo changed >"build/data/$file"
   check_publish true true
 done

@@ -39,11 +39,12 @@ export function parseIP(text) {
 }
 
 // The last boundary at or below the address owns the following interval.
-function find(data, base, count, width, words) {
+function find(data, base, count, width, words, valueBytes = 2) {
+  const stride = width + valueBytes
   let lo = 0, hi = count
   while (lo < hi) {
     const mid = (lo + hi) >>> 1
-    const offset = base + mid * (width + 2)
+    const offset = base + mid * stride
     let diff = 0
     for (let i = 0; i < width && diff === 0; i += 4) {
       diff = data.getUint32(offset + i) - words[i / 4]
@@ -51,7 +52,7 @@ function find(data, base, count, width, words) {
     if (diff <= 0) lo = mid + 1
     else hi = mid
   }
-  return lo === 0 ? -1 : base + lo * (width + 2) - 2
+  return lo === 0 ? -1 : base + lo * stride - valueBytes
 }
 
 export function openIndex(buffer, family) {
@@ -83,8 +84,37 @@ export function openProviders(buffer) {
   }
 }
 
-export function answer(ip, words, country, providers) {
+export function openASN(buffer, family) {
+  const data = new DataView(buffer)
+  const width = family === 4 ? 4 : 16
+  const count = data.getUint32(8)
+  const dictionary = 12 + count * (width + 4)
+  if (data.getUint32(0) !== 0x41534e31 || data.getUint8(4) !== family ||
+      data.getUint8(5) !== width || dictionary >= data.byteLength) throw new Error("Invalid ASN index")
+  const decoder = new TextDecoder()
+  return words => {
+    const pos = find(data, 12, count, width, words, 4)
+    const offset = pos < 0 ? 0 : data.getUint32(pos)
+    if (!offset) return null
+    let cursor = dictionary + offset
+    const size = data.getUint16(cursor)
+    cursor += 2
+    const origins = []
+    for (let i = 0; i < size; i++) {
+      const number = data.getUint32(cursor)
+      const length = data.getUint16(cursor + 4)
+      cursor += 6
+      const name = length ? decoder.decode(new Uint8Array(buffer, cursor, length)) : null
+      origins.push({number, name})
+      cursor += length
+    }
+    return size === 1 ? {asn: origins[0]} : {asns: origins}
+  }
+}
+
+export function answer(ip, words, country, providers, origins) {
   const row = {ip, country: country(words)}
+  Object.assign(row, origins(words))
   const match = providers(words)
   if (match) {
     if (match.provider) row.provider = match.provider

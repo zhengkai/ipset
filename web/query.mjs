@@ -1,18 +1,18 @@
-import {answer, openIndex, openProviders, parseIP} from "./ip.mjs"
+import {answer, openASN, openIndex, openProviders, parseIP} from "./ip.mjs"
 
 const ready = new Map(), pending = new Map()
 
-function index(key) {
+function index(key, open, family) {
   if (ready.has(key)) return ready.get(key)
   if (!pending.has(key)) {
-    const path = key === "provider" ? "./provider.bin" : "./ipv" + key + ".bin"
+    const path = "./" + key + ".bin"
     const task = fetch(path, {signal: AbortSignal.timeout?.(30000)})
       .then(response => {
         if (!response.ok) throw new Error(path)
         return response.arrayBuffer()
       })
       .then(buffer => {
-        const reader = key === "provider" ? openProviders(buffer) : openIndex(buffer, key)
+        const reader = open(buffer, family)
         ready.set(key, reader)
         return reader
       })
@@ -62,9 +62,11 @@ async function remote(endpoint, addresses, signal) {
 }
 
 async function familyResults(family, entries, endpoint, signal) {
-  const warm = ready.has(family) && ready.has("provider")
-  const local = Promise.all([index(family), index("provider")]).then(([country, providers]) =>
-    entries.map(([ip, words]) => answer(ip, words, country, providers)))
+  const countryKey = "ipv" + family, asnKey = "asn" + family
+  const warm = ready.has(countryKey) && ready.has("provider") && ready.has(asnKey)
+  const local = Promise.all([index(countryKey, openIndex, family), index("provider", openProviders),
+    index(asnKey, openASN, family)]).then(([country, providers, origins]) =>
+    entries.map(([ip, words]) => answer(ip, words, country, providers, origins)))
   if (warm || !endpoint || !AbortSignal.any) return local
   const controller = new AbortController()
   try {

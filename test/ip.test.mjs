@@ -47,7 +47,7 @@ test("lookup includes both bounds and excludes gaps", () => {
 })
 
 test("Worker redirects /web to the public query page", () => {
-  const fetch = handler(v4, v6, () => null)
+  const fetch = handler(v4, v6, () => null, () => null, () => null)
   const call = (path, method) => fetch(new Request("https://localhost" + path, {method}))
   for (const path of ["/web", "/web/", "/web?ip=8.8.8.8"]) {
     for (const method of ["GET", "HEAD"]) {
@@ -62,7 +62,7 @@ test("Worker redirects /web to the public query page", () => {
 })
 
 test("Worker contract", async () => {
-  const fetch = handler(v4, v6, () => null)
+  const fetch = handler(v4, v6, () => null, () => null, () => null)
   const call = (path, options) => fetch(new Request("https://localhost/" + path, options))
   const response = call("?ip=8.8.8.8")
   assert.deepEqual(await response.json(), {ip:"8.8.8.8",country:"US"})

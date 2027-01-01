@@ -89,8 +89,11 @@ func snapshotTime(previous, dir string, epoch int64) (int64, error) {
 	if previous == "" {
 		return epoch, nil
 	}
-	for _, name := range []string{"ipv4.bin", "ipv6.bin", "provider.bin"} {
+	for _, name := range []string{"ipv4.bin", "ipv6.bin", "provider.bin", "asn4.bin", "asn6.bin"} {
 		before, err := os.ReadFile(filepath.Join(previous, name))
+		if os.IsNotExist(err) {
+			return epoch, nil
+		}
 		if err != nil {
 			return 0, err
 		}
@@ -170,6 +173,11 @@ func build(raw, old, dir, previous string, epoch int64) error {
 		return err
 	}
 	manifest["providers"] = providers
+	asns, err := writeASNs(raw, dir, old != "")
+	if err != nil {
+		return err
+	}
+	manifest["asn"] = asns
 	epoch, err = snapshotTime(previous, dir, epoch)
 	if err != nil {
 		return err

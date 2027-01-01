@@ -29,11 +29,23 @@ Object.defineProperty(navigator, "clipboard", {value:{writeText: async text => {
 const files = [], requests = [], visitors = []
 const read = path => readFileSync(process.argv[2] + "/" + path)
 const buffer = path => Uint8Array.from(read(path)).buffer
-const {openIndex, openProviders} = await import("../web/ip.mjs")
+const {openIndex, openProviders, openASN} = await import("../web/ip.mjs")
 const {handler} = await import("../worker/api.mjs")
 const worker = handler(openIndex(buffer("ipv4.bin"),4), openIndex(buffer("ipv6.bin"),6),
-  openProviders(buffer("provider.bin")))
+  openProviders(buffer("provider.bin")), openASN(buffer("asn4.bin"),4), openASN(buffer("asn6.bin"),6))
 const endpoint = html.match(/data-worker="([^"]+)"/)[1]
+const lookup = ip => worker(new Request(endpoint + "?ip=" + encodeURIComponent(ip))).json()
+const google = {number:15169, name:"Google LLC"}
+for (const ip of ["8.8.8.0","8.8.8.8","8.8.8.32","8.8.8.79","8.8.8.255","::ffff:8.8.8.8","2001:4860:4860::8888"]) {
+  assert.deepEqual((await lookup(ip)).asn, google)
+}
+for (const ip of ["8.8.7.255","8.8.8.16","8.8.8.28","8.8.8.48","8.8.8.78","8.8.9.0","::1"]) {
+  assert.equal((await lookup(ip)).asn, undefined)
+}
+assert.deepEqual((await lookup("8.8.8.24")).asn, {number:64500,name:"Example Network"})
+assert.deepEqual((await lookup("8.8.8.77")).asn, {number:64496,name:null})
+const visitor = worker(new Request(endpoint, {headers:{"CF-Connecting-IP":"1.1.1.1"}}))
+assert.deepEqual((await visitor.json()).asn, {number:13335,name:"Cloudflare, Inc."})
 assert.equal(endpoint, "https://ipset.9farm.com/")
 get("form").dataset = {worker:endpoint}
 let release
@@ -49,7 +61,7 @@ globalThis.fetch = async (path, options) => {
     if (offline) throw new Error("offline")
     return worker(requests.at(-1).clone())
   }
-  assert.match(path, /^\.\/(manifest\.json|ipv[46]\.bin|provider\.bin)$/)
+  assert.match(path, /^\.\/(manifest\.json|(?:ipv|asn)[46]\.bin|provider\.bin)$/)
   files.push(path)
   if (path.endsWith(".bin")) await delay
   return new Response(read(path))
@@ -85,7 +97,7 @@ assert.equal(get("#copy-curl").use.href, "./icons.svg#check")
 assert.equal(get("#copy-curl").span.textContent, "已复制")
 await get("#copy-json").onclick()
 assert.equal(copied, get("#json").textContent)
-assert.deepEqual(files, ["./manifest.json", "./ipv4.bin", "./provider.bin"])
+assert.deepEqual(files, ["./manifest.json", "./ipv4.bin", "./provider.bin", "./asn4.bin"])
 get("#batch").onclick()
 get("textarea").value = "10.0.1.4 10.0.1.12 10.0.1.16 10.0.1.4 invalid"
 await submit()
@@ -133,7 +145,7 @@ assert.equal(rows()[1][3], "Google Cloud · asia-southeast1")
 assert.match(get("#summary").textContent, /已识别 2 · 未知 1 · 格式错误 1/)
 await submit()
 assert.equal(requests.length, 5)
-assert.deepEqual(files, ["./manifest.json", "./ipv4.bin", "./provider.bin", "./ipv6.bin"])
+assert.deepEqual(files, ["./manifest.json", "./ipv4.bin", "./provider.bin", "./asn4.bin", "./ipv6.bin", "./asn6.bin"])
 get("#clear").onclick()
 assert.equal(get("textarea").value, "")
 assert.equal(get("#result").hidden, true)
@@ -154,8 +166,15 @@ assert.deepEqual(networks.map(row => row.isp?.id), [
 ])
 assert.equal(networks[1].provider, "google")
 assert.deepEqual(networks[2], {ip:ips[2],country:"CN",
+  asn:{number:4134, name:"China Telecom"},
   isp:{id:"china-telecom", name:"China Telecom", asn:4134, source:"RIPE RIS"}})
 assert.deepEqual(networks[3].isp.asns, [4837,9929])
+assert.deepEqual(networks[3].asns, [
+  {number:4837, name:"CHINA UNICOM China169 Backbone"},
+  {number:9929, name:"CHINA UNICOM Industrial Internet Backbone"}
+])
+assert.equal(networks[11].asn, undefined)
+assert.equal(networks[13].asn.number, 4134)
 assert.equal(networks.at(-3).country, "US")
 assert.equal(networks.at(-2).isp.asn, 23910)
 assert.equal(networks.at(-1).isp.asn, 45576)
@@ -199,6 +218,9 @@ assert.equal(results[2].provider, "openai")
 assert.deepEqual(results.slice(3).map(r=>r.provider),
   ["netflix",undefined,"alibaba","tencent",undefined,"tencent",undefined])
 assert.deepEqual(results[3].netflix,{asn:2906,source:"RIPE RIS"})
+assert.deepEqual(results[4].asn,{number:64500,name:"Example Network"})
+assert.equal(results[8].asn.name, "Shenzhen Tencent Computer Systems Company Limited")
+assert.equal(results[9].asn, undefined)
 assert.deepEqual(results[5].alibaba.asns,[37963,45102])
 get("#batch").onclick()
 get("textarea").value = expanded.join(" ")

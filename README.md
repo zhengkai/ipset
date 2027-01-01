@@ -8,7 +8,7 @@
 
 打开页面时默认向 [查询接口](https://ipset.9farm.com/) 发送一次不带参数的请求，填入当前公网 IP 并显示归属。使用代理或 VPN 时，看到的可能是出口地址。自动查询不加载地址索引，也不会覆盖手动输入。单查和批量输入为空时，查询按钮变灰并禁用。
 
-首次手动查询有效地址时并行下载对应的 IPv4 或 IPv6 索引和共享的厂商索引。**索引尚未就绪时，页面也会将有效 IP 发给 [Worker](https://ipset.9farm.com/?ip=8.8.8.8)**，优先显示先成功的结果。索引下载完成后，同一页面内该地址族的查询都在本地完成。
+首次手动查询有效地址时并行下载对应地址族的国家、ASN 索引和共享的厂商索引。**索引尚未就绪时，页面也会将有效 IP 发给 [Worker](https://ipset.9farm.com/?ip=8.8.8.8)**，优先显示先成功的结果。索引下载完成后，同一页面内该地址族的查询都在本地完成。
 
 登记地可能与实际使用地不同，尤其是跨国运营商、云服务和 Anycast 地址。详见 [RIR 统计格式](https://www.apnic.net/about-apnic/corporate-documents/documents/resource-guidelines/rir-statistics-exchange-format/)。
 
@@ -21,6 +21,7 @@
 | [ipv4/cn.txt](https://raw.githubusercontent.com/zhengkai/ipset/data/ipv4/cn.txt)、[ipv6/cn.txt](https://raw.githubusercontent.com/zhengkai/ipset/data/ipv6/cn.txt) | 国家和地区代码小写，每行一个 CIDR，按地址升序 |
 | [country.mmdb](https://raw.githubusercontent.com/zhengkai/ipset/data/country.mmdb) | MaxMind DB 格式，每条记录仅含 `country.iso_code`，例如 `{"country":{"iso_code":"US"}}` |
 | [ipv4.bin](https://raw.githubusercontent.com/zhengkai/ipset/data/ipv4.bin)、[ipv6.bin](https://raw.githubusercontent.com/zhengkai/ipset/data/ipv6.bin) | 无需解压或反序列化的查询索引 |
+| [asn4.bin](https://raw.githubusercontent.com/zhengkai/ipset/data/asn4.bin)、[asn6.bin](https://raw.githubusercontent.com/zhengkai/ipset/data/asn6.bin) | 全球路由来源 ASN 及名称索引 |
 | [provider.bin](https://raw.githubusercontent.com/zhengkai/ipset/data/provider.bin) | 厂商、公开请求出口和部分路由来源的双栈索引 |
 | [厂商 IP 列表](https://zhengkai.github.io/ipset/#providers) · [全部下载 ZIP](https://zhengkai.github.io/ipset/providers/ipset-providers.zip) | `providers/<厂商>.txt` 每行一个 CIDR，IPv4 在前，IPv6 在后。可按厂商下载并查阅官方来源 |
 | [manifest.json](https://raw.githubusercontent.com/zhengkai/ipset/data/manifest.json) | UTC 构建时间、连续地址段数、CIDR 数、冲突区间数和索引大小 |
@@ -48,7 +49,7 @@ curl "$base/" -H 'Content-Type: application/json' -d '{"ips":["8.8.8.8","18.192.
 第一条命令的示例响应为
 
 ```json
-{"ip":"8.8.8.8","country":"US","provider":"google","google":{"cloud":false}}
+{"ip":"8.8.8.8","country":"US","asn":{"number":15169,"name":"Google LLC"},"provider":"google","google":{"cloud":false}}
 ```
 
 - GET 默认返回 JSON，`country` 始终在顶层，不包含本地化名称。`format=text` 只返回两位代码。
@@ -57,12 +58,20 @@ curl "$base/" -H 'Content-Type: application/json' -d '{"ips":["8.8.8.8","18.192.
 - 未知地址返回 HTTP 200 和 `XX`。无效或重复的 IP 参数、非法格式返回 HTTP 400。
 - 允许跨域读取。服务不需要 KV、D1 或 R2。公开接口会消耗账号的 [Workers 请求额度](https://developers.cloudflare.com/workers/platform/limits/)，批量任务推荐在浏览器本地执行。
 
+### ASN 字段
+
+[RIPE RIS](https://ris.ripe.net/docs/ris-whois/) 提供 IPv4 和 IPv6 路由，按最长匹配前缀识别来源自治系统。每个来源至少需要 10 个对等体观测到。更具体的路由观测不足或来源不明确时，不继承上级路由的 ASN。
+
+单一来源用 `asn.number` 和 `asn.name` 表示编号和机构或网络全称。多个来源返回按编号升序排列的 `asns` 对象数组。没有可靠来源时省略两个字段。名称取自 [RIPE NCC 的 ASN 名录](https://ftp.ripe.net/ripe/asnames/asn.txt)，部分地址描述采用已核对的 [APNIC 机构登记](https://rdap.apnic.net/autnum/132203) 或网络名称。名称不可用时返回 `null`。登记描述可能与法律实体名称不同。
+
+ASN 与国家和厂商独立匹配，未标记厂商也可有 ASN。原有 `isp` 和厂商详情内的数字编号保留。
+
 ### 厂商字段
 
 仅匹配到厂商时添加 `provider` 和同名详情对象。云区域与 RIR 登记地相互独立。举例来说，下面的 AWS 地址在德国法兰克福区域，登记代码仍为 US。
 
 ```json
-{"ip":"18.192.0.1","country":"US","provider":"aws","aws":{"region":"eu-central-1","services":["AMAZON","EC2"]}}
+{"ip":"18.192.0.1","country":"US","asn":{"number":16509,"name":"Amazon.com, Inc."},"provider":"aws","aws":{"region":"eu-central-1","services":["AMAZON","EC2"]}}
 ```
 
 - [AWS](https://ip-ranges.amazonaws.com/ip-ranges.json) 合并所有命中前缀的服务标签，排序去重后写入 `aws.services`。
@@ -72,7 +81,7 @@ curl "$base/" -H 'Content-Type: application/json' -d '{"ips":["8.8.8.8","18.192.
 - [OpenAI](https://developers.openai.com/api/docs/bots) 按 [GPTBot](https://openai.com/gptbot.json)、[OAI-SearchBot](https://openai.com/searchbot.json)、[OAI-AdsBot](https://openai.com/adsbot.json) 和 [ChatGPT-User](https://openai.com/chatgpt-user.json) 的公开请求出口匹配。仅表明地址在列表内，不能验证某次请求的身份。若同时命中云厂商，`provider` 保留网络厂商，另附 `openai.services`。单独命中时 `provider` 为 `openai`。
 
 ```json
-{"ip":"104.208.184.192","country":"US","provider":"microsoft","microsoft":{"region":"eastus2","services":["AzureCloud"]},"openai":{"services":["ChatGPT-User"]}}
+{"ip":"104.208.184.192","country":"US","asn":{"number":8075,"name":"Microsoft Corporation"},"provider":"microsoft","microsoft":{"region":"eastus2","services":["AzureCloud"]},"openai":{"services":["ChatGPT-User"]}}
 ```
 
 ### 按路由识别的网络
@@ -94,7 +103,7 @@ curl "$base/" -H 'Content-Type: application/json' -d '{"ips":["8.8.8.8","18.192.
 [教育网示例](https://ipset.9farm.com/?ip=101.6.6.6)
 
 ```json
-{"ip":"101.6.6.6","country":"CN","isp":{"id":"cernet","name":"CERNET","asn":4538,"source":"RIPE RIS"}}
+{"ip":"101.6.6.6","country":"CN","asn":{"number":4538,"name":"China Education and Research Network Center"},"isp":{"id":"cernet","name":"CERNET","asn":4538,"source":"RIPE RIS"}}
 ```
 
 | isp.id | 网络 | APNIC 登记示例 |
@@ -139,6 +148,8 @@ IPv4 键为 4 字节。IPv6 区间全部对齐到 /64 时只存高 8 字节，�
 
 厂商索引以 `IPP1` 开头，随后两个大端 uint32 分别存储 IPv4 和 IPv6 边界数。两张有序表依次写入完整的 4 或 16 字节地址和大端 uint16 字典编号。文件末尾为 UTF-8 JSON 数组，编号 0 为 null，表示未命中。
 
+ASN 索引以 `ASN1` 开头，随后为地址族、键宽、两个保留零字节和大端 uint32 边界数。边界表每项由 4 或 16 字节地址及大端 uint32 字典相对偏移组成，偏移 0 表示空洞。字典首字节为零。每条记录由 uint16 来源数量和各来源的 uint32 编号、uint16 名称字节数、UTF-8 名称组成。所有整数均为大端，名称长度 0 表示未知。
+
 ## 维护与自动更新
 
 网页源码在 master 的 `web/`，完整静态站点发布到 [pages 分支](https://github.com/zhengkai/ipset/tree/pages) 根目录。自行部署时，可修改或移除 `web/index.html` 表单的 `data-worker` 属性。未完成的验收和迁移事项见[维护者清单](TODO.md)。
@@ -147,8 +158,8 @@ IPv4 键为 4 字节。IPv6 区间全部对齐到 /64 时只存高 8 字节，�
 
 master 上的 [Refresh 工作流](.github/workflows/refresh.yml) 每天 UTC 00:16（北京时间 08:16）计划运行，也支持手动触发。下载、编译或测试失败时不会推送数据。定时更新对 raw、data、pages 使用原子推送和远端版本校验。raw 保留最近 10 个有变化的快照，data 和 pages 各保留一个根提交。请勿在这三个分支保存手工修改。
 
-仅改网站或 Worker 时复用 data。仅改编译器时用已发布的 raw 重新编译。定时刷新、手动刷新或下载来源和插件变更时重新抓取。三份查询索引逐字节一致时，保留 `manifest.updated` 和 MMDB 的 `build_epoch`，它们表示查询索引的更新时间。
+仅改网站或 Worker 时复用 data。仅改编译器时用已发布的 raw 重新编译。定时刷新、手动刷新或下载来源和插件变更时重新抓取。五份查询索引逐字节一致时，保留 `manifest.updated` 和 MMDB 的 `build_epoch`，它们表示查询索引的更新时间。
 
 - Pages 仅在网站文件、索引、清单或厂商下载文件变化时构建。
-- Worker 仅在三份索引、`worker/`、`wrangler.toml` 或共享的 `web/ip.mjs` 变化时部署。
+- Worker 仅在五份索引、`worker/`、`wrangler.toml` 或共享的 `web/ip.mjs` 变化时部署。
 - 只更新 raw、分国文本或 MMDB 时，两项部署都跳过。部署失败或首次启用服务时，可在手动运行 Refresh 时勾选 `redeploy`，强制重新部署已启用的服务。

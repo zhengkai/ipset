@@ -29,8 +29,9 @@ async function batch(request, lookup) {
   return Response.json({results}, {headers})
 }
 
-export function handler(v4, v6, providers) {
-  const lookup = (ip, words) => answer(ip, words, words.length === 1 ? v4 : v6, providers)
+export function handler(v4, v6, providers, asn4, asn6) {
+  const lookup = (ip, words) => words.length === 1
+    ? answer(ip, words, v4, providers, asn4) : answer(ip, words, v6, providers, asn6)
   return request => {
     const url = new URL(request.url)
     if (url.pathname === "/web" || url.pathname === "/web/") {
