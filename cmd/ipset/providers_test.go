@@ -20,7 +20,7 @@ func TestProviderIndex(t *testing.T) {
 	enabled := []provider.Plugin{aws.Plugin, microsoft.Plugin, openai.Plugin}
 	buildIndex := func() []byte {
 		t.Helper()
-		stats, err := writeProviders(raw, dir, enabled)
+		stats, err := writeProviders(raw, dir, enabled, nil)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -36,7 +36,7 @@ func TestProviderIndex(t *testing.T) {
 	other := provider.Plugin{Name: "other", Match: func([]provider.Entry) (string, any) { return "other", nil }, Parse: func(map[string][]byte) ([]provider.Entry, error) {
 		return []provider.Entry{{Prefix: netip.MustParsePrefix("10.0.1.1/32")}}, nil
 	}}
-	if _, err := writeProviders(raw, dir, append(enabled, other)); err == nil || !strings.Contains(err.Error(), "overlap at 10.0.1.1") {
+	if _, err := writeProviders(raw, dir, append(enabled, other), nil); err == nil || !strings.Contains(err.Error(), "overlap at 10.0.1.1") {
 		t.Fatalf("want overlap, got %v", err)
 	}
 }

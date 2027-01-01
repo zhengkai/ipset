@@ -22,7 +22,9 @@ git add source
 git -c user.name=test -c user.email=test@example.com commit -qm initial
 mkdir -p build/{raw,data/providers}
 for f in build/raw/{apnic,afrinic,arin,lacnic,ripencc}.txt build/data/{ipv4.bin,ipv6.bin,provider.bin,country.mmdb} \
-  build/data/providers/{aws,google,cloudflare,microsoft,openai,netflix,alibaba,tencent}.txt build/data/providers/ipset-providers.zip; do
+  build/data/providers/{aws,google,cloudflare,microsoft,openai,netflix,alibaba,tencent}.txt \
+  build/data/providers/{china-telecom,china-unicom,china-mobile,cernet,cstnet,china-tietong,chinabtn}.txt \
+  build/data/providers/ipset-providers.zip; do
   echo placeholder > "$f"
 done
 echo '{"legacy":false,"ipv4":{"ranges":1},"ipv6":{"ranges":1}}' >build/data/manifest.json

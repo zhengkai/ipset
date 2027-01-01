@@ -14,12 +14,14 @@ i=0
 for name in afrinic apnic arin lacnic ripencc; do
   i=$((i+1))
   cat >"$stage/raw/$name.txt" <<RAW
-2|$name|123|3|20261231|20261231|+0000
-$name|*|ipv4|*|2|summary
-$name|*|ipv6|*|1|summary
+2|$name|123|5|20261231|20261231|+0000
+$name|*|ipv4|*|3|summary
+$name|*|ipv6|*|2|summary
 $name|CN|ipv4|10.0.$i.3|10|20261231|assigned
 $name||ipv4|10.0.$i.13|1|20261231|reserved
+$name|CN|ipv4|203.0.113.$((i*32))|32|20261231|allocated
 $name|US|ipv6|2001:db8:$i::|48|20261231|allocated|ext
+$name|CN|ipv6|2001:db8:${i}0::|48|20261231|allocated
 RAW
 done
 go run ./cmd/ipset -raw "$stage/raw" -out "$stage/data" -epoch 1700000000

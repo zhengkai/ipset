@@ -65,10 +65,17 @@ try {
   check(get("#json .json-number") && get("#json .json-literal"), "Missing JSON token types")
   check(!sent, "Local mode sent a query")
   const downloads = [...page.querySelectorAll("#providers a[download]")]
-  check(downloads.length === 9, "Expected eight files and one ZIP")
+  check(downloads.length === 16, "Expected fifteen files and one ZIP")
   check(!win.performance.getEntriesByType("resource").some(r => r.name.includes("/providers/")),
     "Query loaded a download")
   check(get("#count-aws").textContent.includes("IPv4"), "Missing download counts")
+  check(get("#count-cernet").textContent.includes("IPv6"), "Missing CERNET IPv6 list")
+  const networks = await submit("textarea", "203.0.113.32 203.0.113.48 2001:db8:10:1::1")
+  check(networks[0][3].includes("China Telecom · AS4134") && networks[0][3].includes("Google"),
+    "Missing simultaneous ISP and cloud details")
+  check(networks[1][3].includes("China Unicom · AS4837, AS9929"), "Missing ISP origins")
+  check(networks[2][3].includes("CERNET · AS45576"), "Missing CERNET2")
+  check(JSON.parse(get("#json").textContent).results[2].isp.id === "cernet", "Missing ISP JSON")
   for (const link of downloads) {
     check(link.origin === location.origin, "External download")
     const response = await nativeFetch(link.href)

@@ -33,7 +33,7 @@ type boundary struct {
 
 // A published application egress list can coexist with a network provider.
 // Two independent network claims still stop publication.
-func providerRecord(ip netip.Addr, active map[*providerRange]bool) (map[string]any, error) {
+func providerRecord(ip netip.Addr, active map[*providerRange]bool, inChina bool) (map[string]any, error) {
 	groups := map[*provider.Plugin][]provider.Entry{}
 	for r := range active {
 		groups[r.plugin] = append(groups[r.plugin], r.entry)
@@ -43,6 +43,12 @@ func providerRecord(ip netip.Addr, active map[*providerRange]bool) (map[string]a
 	for plugin, rows := range groups {
 		name, details := plugin.Match(rows)
 		if name == "" {
+			continue
+		}
+		if isp, ok := details.(provider.ISP); ok {
+			if inChina {
+				result["isp"] = isp
+			}
 			continue
 		}
 		if plugin.ServiceOnly {
@@ -61,16 +67,30 @@ func providerRecord(ip netip.Addr, active map[*providerRange]bool) (map[string]a
 	if network == "" {
 		network = service
 	}
-	if network == "" {
-		return nil, nil
+	if network != "" {
+		result["provider"] = network
 	}
-	result["provider"] = network
 	return result, nil
 }
 
-func writeProviders(raw, dir string, plugins []provider.Plugin) (providerStats, error) {
+func writeProviders(raw, dir string, plugins []provider.Plugin, cn []span) (providerStats, error) {
 	stats := providerStats{Entries: map[string]int{}}
 	var v4, v6 []boundary
+	add := func(first, last netip.Addr, owner *providerRange) {
+		events := &v6
+		if first.Is4() {
+			events = &v4
+		}
+		*events = append(*events, boundary{first, owner, true})
+		if after := last.Next(); after.IsValid() {
+			*events = append(*events, boundary{after, owner, false})
+		}
+	}
+	// A nil owner marks a CN boundary, splitting routes without changing BGP
+	// specificity. These ranges are merged and exclude disputed registrations.
+	for _, r := range cn {
+		add(r.first, r.last, nil)
+	}
 	for i := range plugins {
 		plugin := &plugins[i]
 		rows, err := plugin.Read(filepath.Join(raw, plugin.Name))
@@ -79,15 +99,7 @@ func writeProviders(raw, dir string, plugins []provider.Plugin) (providerStats, 
 		}
 		stats.Entries[plugin.Name] = len(rows)
 		for _, row := range rows {
-			events := &v6
-			if row.Prefix.Addr().Is4() {
-				events = &v4
-			}
-			r := &providerRange{plugin, row}
-			*events = append(*events, boundary{row.Prefix.Addr(), r, true})
-			if after := lastIP(row.Prefix).Next(); after.IsValid() {
-				*events = append(*events, boundary{after, r, false})
-			}
+			add(row.Prefix.Addr(), lastIP(row.Prefix), &providerRange{plugin, row})
 		}
 	}
 
@@ -106,8 +118,11 @@ func writeProviders(raw, dir string, plugins []provider.Plugin) (providerStats, 
 		slices.SortFunc(events, func(a, b boundary) int { return a.ip.Compare(b.ip) })
 		active := map[*providerRange]bool{}
 		var previous uint16
+		inChina := false
 		for i, event := range events {
-			if event.start {
+			if event.owner == nil {
+				inChina = event.start
+			} else if event.start {
 				active[event.owner] = true
 			} else {
 				delete(active, event.owner)
@@ -118,7 +133,7 @@ func writeProviders(raw, dir string, plugins []provider.Plugin) (providerStats, 
 			}
 			var id uint16
 			if len(active) > 0 {
-				matches, err := providerRecord(event.ip, active)
+				matches, err := providerRecord(event.ip, active, inChina)
 				if err != nil {
 					return stats, err
 				}
@@ -127,7 +142,10 @@ func writeProviders(raw, dir string, plugins []provider.Plugin) (providerStats, 
 					if i+1 < len(events) {
 						end = events[i+1].ip.Prev()
 					}
-					for name := range matches {
+					for name, details := range matches {
+						if isp, ok := details.(provider.ISP); ok {
+							name = isp.ID
+						}
 						if name != "provider" {
 							lists.add(name, event.ip, end)
 						}

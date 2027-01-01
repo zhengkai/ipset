@@ -125,6 +125,29 @@ assert.equal(get("#curl").textContent, "")
 assert.equal(get("#json").textContent, "")
 assert.equal(get("#copy-json").onclick, null)
 
+// The CN registration spans only .32 through .191 inside a larger BGP route.
+const ips = [31,32,33,48,64,96,128,144,160,168,176,180,191,192].map(i => "203.0.113." + i)
+ips.push("2001:db8:4::1", "2001:db8:10::1", "2001:db8:10:1::1")
+get("textarea").value = ips.join(" ")
+await submit()
+const networks = JSON.parse(get("#json").textContent).results
+assert.deepEqual(networks.map(row => row.isp?.id), [
+  undefined,"china-telecom","china-telecom","china-unicom","china-mobile","cernet","cstnet",
+  "china-tietong","chinabtn",undefined,undefined,undefined,"china-telecom",undefined,
+  undefined,"cernet","cernet"
+])
+assert.equal(networks[1].provider, "google")
+assert.deepEqual(networks[2], {ip:ips[2],country:"CN",
+  isp:{id:"china-telecom", name:"China Telecom", asn:4134, source:"RIPE RIS"}})
+assert.deepEqual(networks[3].isp.asns, [4837,9929])
+assert.equal(networks.at(-3).country, "US")
+assert.equal(networks.at(-2).isp.asn, 23910)
+assert.equal(networks.at(-1).isp.asn, 45576)
+const ispResponse = await worker(new Request(endpoint, {method:"POST",body:JSON.stringify({ips})}))
+assert.deepEqual(networks, (await ispResponse.json()).results)
+await get("#copy").onclick()
+assert.match(copied, /China Unicom · AS4837, AS9929 · RIPE RIS/)
+
 // Fresh tab, large cold batch and a provider boundary at the last IPv6 bit.
 const {query} = await import("../web/query.mjs?fresh")
 const signal = new AbortController().signal

@@ -38,7 +38,7 @@
           <textarea aria-label="批量 IP 地址" placeholder="最多 1,000 个地址，用换行、空格或逗号分隔" rows="5" spellcheck="false" hidden></textarea>
           <button type="submit"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>查询</button>
         </div>
-        <div class="examples">试一试<button type="button">8.8.8.8</button><button type="button">18.192.0.1</button><button type="button">2606:4700::1</button></div>
+        <div class="examples">试一试<button type="button">8.8.8.8</button><button type="button">18.192.0.1</button><button type="button">2606:4700::1</button><button type="button">101.6.6.6</button></div>
         <small class="notice">本地地址库加载期间，查询的有效 IP 会发送给 Cloudflare Worker。勾选“仅本地查询”可关闭发送。</small>
       </form>
       <noscript>请启用 JavaScript，以便浏览器在本地查询地址库。</noscript>
@@ -53,7 +53,7 @@
         </div>
         <small id="summary" role="status"></small>
         <table>
-          <thead><tr><th>IP 地址</th><th>国家 / 地区</th><th>代码</th><th>服务商 / 详情</th></tr></thead>
+          <thead><tr><th>IP 地址</th><th>国家 / 地区</th><th>代码</th><th>运营商 / 服务商</th></tr></thead>
           <tbody></tbody>
         </table>
         <section id="api-preview" aria-labelledby="api-heading" hidden>
@@ -94,7 +94,7 @@
     </section>
     <section class="downloads" id="providers" aria-labelledby="providers-title">
       <div class="row">
-        <h2 id="providers-title">厂商 IP 列表</h2>
+        <h2 id="providers-title">厂商与运营商 IP 列表</h2>
         <a class="bundle" href="./providers/ipset-providers.zip" download>全部下载 · ZIP</a>
       </div>
       <p>每家一份 TXT，每行一个 CIDR。相邻网段已合并，按 IPv4、IPv6 顺序排列。OpenAI 请求出口可能与云厂商网段重叠。</p>
@@ -142,6 +142,45 @@
           <div><b>Tencent · 腾讯</b><small id="count-tencent"></small></div>
           <div class="sources"><a href="https://rdap.apnic.net/autnum/45090">AS45090 ↗</a><a href="https://rdap.apnic.net/autnum/132203">AS132203 ↗</a></div>
           <a href="./providers/tencent.txt" download aria-label="下载 Tencent TXT">下载 TXT</a>
+        </li>
+      </ul>
+      <h3 id="china-networks">中国运营商与科研网络</h3>
+      <p>仅统计登记代码为 CN 且 RIPE RIS 路由来源明确的地址。下方列出代表性 ASN 的 APNIC 登记，<a href="https://github.com/zhengkai/ipset/blob/master/plugins/ris/china.go">查看完整 ASN 清单 ↗</a>。路由来源不能确定用户位置或接入套餐。</p>
+      <ul>
+        <li>
+          <div><b>China Telecom · 中国电信</b><small id="count-china-telecom"></small></div>
+          <div class="sources"><a href="https://rdap.apnic.net/autnum/4134">AS4134 ↗</a><a href="https://rdap.apnic.net/autnum/4809">AS4809 ↗</a></div>
+          <a href="./providers/china-telecom.txt" download aria-label="下载 China Telecom TXT">下载 TXT</a>
+        </li>
+        <li>
+          <div><b>China Unicom · 中国联通</b><small id="count-china-unicom"></small></div>
+          <div class="sources"><a href="https://rdap.apnic.net/autnum/4837">AS4837 ↗</a><a href="https://rdap.apnic.net/autnum/9929">AS9929 ↗</a></div>
+          <a href="./providers/china-unicom.txt" download aria-label="下载 China Unicom TXT">下载 TXT</a>
+        </li>
+        <li>
+          <div><b>China Mobile · 中国移动</b><small id="count-china-mobile"></small></div>
+          <div class="sources"><a href="https://rdap.apnic.net/autnum/9808">AS9808 ↗</a></div>
+          <a href="./providers/china-mobile.txt" download aria-label="下载 China Mobile TXT">下载 TXT</a>
+        </li>
+        <li>
+          <div><b>CERNET · 教育网</b><small id="count-cernet"></small></div>
+          <div class="sources"><a href="https://rdap.apnic.net/autnum/4538">AS4538 ↗</a><a href="https://rdap.apnic.net/autnum/23910">AS23910 ↗</a></div>
+          <a href="./providers/cernet.txt" download aria-label="下载 CERNET TXT">下载 TXT</a>
+        </li>
+        <li>
+          <div><b>CSTNET · 中国科技网</b><small id="count-cstnet"></small></div>
+          <div class="sources"><a href="https://rdap.apnic.net/autnum/7497">AS7497 ↗</a></div>
+          <a href="./providers/cstnet.txt" download aria-label="下载 CSTNET TXT">下载 TXT</a>
+        </li>
+        <li>
+          <div><b>China Tietong · 中国铁通</b><small id="count-china-tietong"></small></div>
+          <div class="sources"><a href="https://rdap.apnic.net/autnum/9394">AS9394 ↗</a><a href="https://rdap.apnic.net/autnum/24138">AS24138 ↗</a></div>
+          <a href="./providers/china-tietong.txt" download aria-label="下载 China Tietong TXT">下载 TXT</a>
+        </li>
+        <li>
+          <div><b>CHINABTN · 广电网</b><small id="count-chinabtn"></small></div>
+          <div class="sources"><a href="https://rdap.apnic.net/autnum/7641">AS7641 ↗</a><a href="https://rdap.apnic.net/autnum/146838">AS146838 ↗</a></div>
+          <a href="./providers/chinabtn.txt" download aria-label="下载 CHINABTN TXT">下载 TXT</a>
         </li>
       </ul>
       <a href="https://github.com/zhengkai/ipset/tree/data">分国地址段、MMDB 和查询索引 ↗</a>

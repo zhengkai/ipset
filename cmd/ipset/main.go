@@ -25,9 +25,8 @@ type stats struct {
 	Conflicts int `json:"conflicts"`
 }
 
-func writeFamily(dir, family string, input []span, db *mmdb) (stats, error) {
-	ranges, conflicts := merge(input)
-	s := stats{Ranges: len(ranges), Conflicts: conflicts}
+func writeFamily(dir, family string, ranges []span, db *mmdb) (stats, error) {
+	s := stats{Ranges: len(ranges)}
 	if len(ranges) == 0 {
 		return s, fmt.Errorf("no %s data", family)
 	}
@@ -143,11 +142,6 @@ func build(raw, old, dir, previous string, epoch int64) error {
 	if old != "" {
 		enabled = nil
 	}
-	providers, err := writeProviders(raw, dir, enabled)
-	if err != nil {
-		return err
-	}
-	manifest["providers"] = providers
 	byFamily := map[string][]span{}
 	for _, r := range input {
 		v := "ipv6"
@@ -156,13 +150,26 @@ func build(raw, old, dir, previous string, epoch int64) error {
 		}
 		byFamily[v] = append(byFamily[v], r)
 	}
+	var cn []span
 	for _, v := range []string{"ipv4", "ipv6"} {
-		s, err := writeFamily(dir, v, byFamily[v], db)
+		ranges, conflicts := merge(byFamily[v])
+		for _, r := range ranges {
+			if r.cc == "CN" {
+				cn = append(cn, r)
+			}
+		}
+		s, err := writeFamily(dir, v, ranges, db)
 		if err != nil {
 			return err
 		}
+		s.Conflicts = conflicts
 		manifest[v] = s
 	}
+	providers, err := writeProviders(raw, dir, enabled, cn)
+	if err != nil {
+		return err
+	}
+	manifest["providers"] = providers
 	epoch, err = snapshotTime(previous, dir, epoch)
 	if err != nil {
 		return err

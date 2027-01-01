@@ -8,15 +8,21 @@ const names = new Intl.DisplayNames(["en"], {type:"region"})
 let active
 let field = input, revision = 0
 
+function routeLabel(details) {
+  return [details.asn && "AS" + details.asn, details.asns?.map(n => "AS" + n).join(", "), details.source]
+    .filter(Boolean).join(" · ")
+}
+
 function providerLabel(row) {
-  if (!row.provider) return ""
+  const isp = row.isp ? row.isp.name + " · " + routeLabel(row.isp) : ""
+  if (!row.provider) return isp
   const details = row[row.provider]
   const region = details.region ?? details.regions?.join(", ")
   const label = {aws:"AWS", google:details.cloud ? "Google Cloud" : "Google", cloudflare:"Cloudflare",
     microsoft:"Microsoft Azure", openai:"OpenAI", netflix:"Netflix", alibaba:"Alibaba", tencent:"Tencent"}
   const agent = row.openai && row.provider !== "openai" ? "OpenAI · " + row.openai.services.join(", ") : ""
-  return [label[row.provider] ?? row.provider, region, details.services?.join(", "), details.cidr,
-    details.asn && "AS" + details.asn, details.asns?.map(n => "AS" + n).join(", "), details.source, agent]
+  return [isp, label[row.provider] ?? row.provider, region, details.services?.join(", "), details.cidr,
+    routeLabel(details), agent]
     .filter(Boolean).join(" · ")
 }
 

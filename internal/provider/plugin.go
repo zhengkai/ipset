@@ -82,3 +82,16 @@ func SetRegions(details map[string]any, regions []string) {
 		details["regions"] = regions
 	}
 }
+
+type Route struct {
+	ASN    uint32   `json:"asn,omitempty"`
+	ASNs   []uint32 `json:"asns,omitempty"`
+	Source string   `json:"source"`
+}
+
+// ISP identifies an origin network independently of any published cloud list.
+type ISP struct {
+	ID   string `json:"id"`
+	Name string `json:"name"`
+	Route
+}

@@ -33,8 +33,9 @@ test("provider TXT downloads cover the same addresses as IPP1", {skip: !existsSy
       const row = records[data.readUInt16BE(offset + width)]
       if (row === null) continue
       const end = i+1 < count ? key(offset + width + 2) : 1n << BigInt(8 * width)
-      for (const name of Object.keys(row)) {
-        if (name === "provider") continue
+      for (const field of Object.keys(row)) {
+        if (field === "provider") continue
+        const name = field === "isp" ? row.isp.id : field
         lists[name] ??= {4:[],6:[]}
         add(lists[name][family], key(offset), end)
       }
