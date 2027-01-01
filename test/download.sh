@@ -24,6 +24,11 @@ case "$MODE:$url" in
 esac
 printf '2.3|%s|123|3|20270101|20270101|+0000\n' "$name" >"$file"
 MOCK
+git init -q
+cat >bin/go <<'MOCK'
+#!/usr/bin/env bash
+[[ $1 == run && $2 == ./cmd/providers && $3 == -out && -s $4/apnic.txt && $5 == -previous && $6 == build/raw ]]
+MOCK
 chmod +x bin/*
 MODE=fallback scripts/download.sh >trace 2>&1
 cat trace

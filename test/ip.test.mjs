@@ -47,17 +47,26 @@ test("lookup includes both bounds and excludes gaps", () => {
 })
 
 test("Worker contract", async () => {
-  const fetch = handler(v4, v6)
+  const fetch = handler(v4, v6, () => null)
   const call = (path, options) => fetch(new Request("https://localhost/" + path, options))
   const response = call("?ip=8.8.8.8")
-  assert.deepEqual(await response.json(), {ip:"8.8.8.8",country:"US",name:"美国"})
+  assert.deepEqual(await response.json(), {ip:"8.8.8.8",country:"US"})
   assert.equal(response.headers.get("cache-control"), "no-store")
   assert.equal(await call("?format=text", {headers:{"CF-Connecting-IP":"2001:db8::4"}}).text(), "JP")
   assert.equal(await call("?ip=10.0.0.1&format=text").text(), "XX")
   for (const path of ["", "?ip=", "?ip=8.8.8.8&ip=::", "?ip=x", "?ip=::&format=bad"]) {
     assert.equal(call(path).status, 400)
   }
-  assert.equal(call("", {method:"POST"}).status, 405)
+  assert.equal(call("", {method:"OPTIONS"}).status, 204)
+  assert.equal(call("", {method:"PUT"}).status, 405)
+  const post = body => call("", {method:"POST", body})
+  const batch = await post(JSON.stringify({ips:["8.8.8.8","::","8.8.8.8"]}))
+  assert.deepEqual((await batch.json()).results.map(r => r.country), ["US","XX","US"])
+  for (const ips of [null, [null], [1], [], ["::","bad"], Array(101).fill("::")]) {
+    assert.equal((await post(JSON.stringify({ips}))).status, 400)
+  }
+  assert.equal((await post("{")).status, 400)
+  assert.equal((await post("x".repeat(8193))).status, 413)
   assert.equal(call("favicon.ico").status, 404)
 })
 

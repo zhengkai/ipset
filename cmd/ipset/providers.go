@@ -1,0 +1,122 @@
+package main
+
+import (
+	"encoding/binary"
+	"encoding/json"
+	"fmt"
+	"net/netip"
+	"os"
+	"path/filepath"
+	"slices"
+
+	"github.com/zhengkai/ipset/internal/provider"
+)
+
+type providerStats struct {
+	Entries map[string]int `json:"entries"`
+	Bytes   int            `json:"bytes"`
+	IPv4    int            `json:"ipv4Boundaries"`
+	IPv6    int            `json:"ipv6Boundaries"`
+}
+
+type providerRange struct {
+	plugin *provider.Plugin
+	entry  provider.Entry
+}
+
+type boundary struct {
+	ip    netip.Addr
+	owner *providerRange
+	start bool
+}
+
+func writeProviders(raw, dir string, plugins []provider.Plugin) (providerStats, error) {
+	stats := providerStats{Entries: map[string]int{}}
+	var v4, v6 []boundary
+	for i := range plugins {
+		plugin := &plugins[i]
+		rows, err := plugin.Read(filepath.Join(raw, plugin.Name))
+		if err != nil {
+			return stats, err
+		}
+		stats.Entries[plugin.Name] = len(rows)
+		for _, row := range rows {
+			events := &v6
+			if row.Prefix.Addr().Is4() {
+				events = &v4
+			}
+			r := &providerRange{plugin, row}
+			*events = append(*events, boundary{row.Prefix.Addr(), r, true})
+			if after := lastIP(row.Prefix).Next(); after.IsValid() {
+				*events = append(*events, boundary{after, r, false})
+			}
+		}
+	}
+
+	// IPP1: counts, two sorted tables of (address, uint16 ID), then a
+	// dictionary. ID 0 represents gaps, including space before the first key.
+	index := []byte("IPP1")
+	ids := map[string]uint16{}
+	dictionary := []json.RawMessage{json.RawMessage("null")}
+	index = append(index, make([]byte, 8)...)
+	for _, table := range []struct {
+		events []boundary
+		count  *int
+	}{{v4, &stats.IPv4}, {v6, &stats.IPv6}} {
+		events := table.events
+		slices.SortFunc(events, func(a, b boundary) int { return a.ip.Compare(b.ip) })
+		active := map[*providerRange]bool{}
+		var previous uint16
+		for i, event := range events {
+			if event.start {
+				active[event.owner] = true
+			} else {
+				delete(active, event.owner)
+			}
+			// Apply all changes at an address before deciding which ranges overlap.
+			if i+1 < len(events) && events[i+1].ip == event.ip {
+				continue
+			}
+			var id uint16
+			if len(active) > 0 {
+				var plugin *provider.Plugin
+				matches := make([]provider.Entry, 0, len(active))
+				for r := range active {
+					if plugin != nil && r.plugin != plugin {
+						return stats, fmt.Errorf("provider overlap at %s: %s and %s", event.ip, plugin.Name, r.plugin.Name)
+					}
+					plugin = r.plugin
+					matches = append(matches, r.entry)
+				}
+				record, err := json.Marshal(map[string]any{"provider": plugin.Name, plugin.Name: plugin.Details(matches)})
+				if err != nil {
+					return stats, err
+				}
+				id = ids[string(record)]
+				if id == 0 {
+					if len(dictionary) >= 1<<16 {
+						return stats, fmt.Errorf("too many provider records")
+					}
+					id = uint16(len(dictionary))
+					dictionary = append(dictionary, record)
+					ids[string(record)] = id
+				}
+			}
+			if id != previous {
+				index = append(index, event.ip.AsSlice()...)
+				index = binary.BigEndian.AppendUint16(index, id)
+				*table.count++
+				previous = id
+			}
+		}
+	}
+	binary.BigEndian.PutUint32(index[4:], uint32(stats.IPv4))
+	binary.BigEndian.PutUint32(index[8:], uint32(stats.IPv6))
+	metadata, err := json.Marshal(dictionary)
+	if err != nil {
+		return stats, err
+	}
+	index = append(index, metadata...)
+	stats.Bytes = len(index)
+	return stats, os.WriteFile(filepath.Join(dir, "provider.bin"), index, 0644)
+}

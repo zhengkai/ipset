@@ -1,29 +1,23 @@
-import {openIndex, parseIP, region} from "./ip.mjs"
+import {query} from "./query.mjs"
 
 const $ = selector => document.querySelector(selector)
-const input = $("input"), area = $("textarea")
+const input = $("#ip"), area = $("textarea")
 const result = $("#result"), message = $("#message")
-const indexes = new Map()
+const names = new Intl.DisplayNames(["en"], {type:"region"})
+let active
 let field = input, revision = 0
 
-async function load(path) {
-  const response = await fetch(path)
-  if (!response.ok) throw new Error(path)
-  return response
-}
-
-async function lookup(family) {
-  if (!indexes.has(family)) {
-    const pending = load(`./ipv${family}.bin`)
-      .then(response => response.arrayBuffer())
-      .then(data => openIndex(data, family))
-      .catch(error => { indexes.delete(family); throw error })
-    indexes.set(family, pending)
-  }
-  return indexes.get(family)
+function providerLabel(row) {
+  if (!row.provider) return ""
+  const details = row[row.provider]
+  const region = details.region ?? details.regions?.join(", ")
+  const label = {aws:"AWS", google:details.cloud ? "Google Cloud" : "Google", cloudflare:"Cloudflare"}
+  return [label[row.provider] ?? row.provider, region, details.services?.join(", "), details.cidr]
+    .filter(Boolean).join(" · ")
 }
 
 function reset() {
+  active?.abort()
   revision++
   result.hidden = true
   message.textContent = ""
@@ -73,22 +67,21 @@ $("form").onsubmit = async event => {
     message.textContent = "每次请输入 1 至 1,000 个地址"
     return
   }
-  const parsed = addresses.map(parseIP)
-  const families = new Set(parsed.filter(Boolean).map(words => words.length === 1 ? 4 : 6))
-  const readers = {}
-  message.textContent = "正在加载 " + [...families].map(v => "IPv" + v).join(" 和 ") + " 地址库…"
+  const endpoint = $("#local-only").checked ? null : $("form").dataset.worker
+  active = new AbortController()
+  message.textContent = "正在查询…"
+  let answers
   try {
-    await Promise.all([...families].map(async v => { readers[v] = await lookup(v) }))
+    answers = await query(addresses, endpoint, active.signal)
   } catch {
-    if (id === revision) message.textContent = "地址库加载失败，请检查网络后重试。"
+    if (id === revision) message.textContent = "查询失败，请检查网络后重试。"
     return
   }
   if (id !== revision) return
-  const rows = addresses.map((ip, i) => {
-    const words = parsed[i]
-    if (!words) return [ip, "格式错误", "—"]
-    const code = readers[words.length === 1 ? 4 : 6](words)
-    return [ip, region(code), code]
+  const rows = answers.map((row, i) => {
+    if (!row) return [addresses[i], "Invalid IP", "—", ""]
+    const code = row.country
+    return [row.ip, code === "XX" ? "Unknown" : names.of(code), code, providerLabel(row)]
   })
   const body = $("tbody")
   body.replaceChildren()
@@ -113,7 +106,7 @@ $("form").onsubmit = async event => {
   }
 }
 
-load("./manifest.json").then(r => r.json()).then(data => {
+fetch("./manifest.json").then(r => r.json()).then(data => {
   for (const key of ["ipv4","ipv6"]) {
     $("#" + key).textContent = data[key].ranges.toLocaleString("zh-CN")
   }

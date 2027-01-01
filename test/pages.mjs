@@ -20,28 +20,87 @@ function get(key) {
   return elements.get(key)
 }
 globalThis.document = {querySelector: get, querySelectorAll: () => []}
-const files = []
-globalThis.fetch = async path => {
-  assert.match(path, /^\.\/(manifest\.json|ipv[46]\.bin)$/)
+const files = [], requests = []
+const read = path => readFileSync(process.argv[2] + "/" + path)
+const buffer = path => Uint8Array.from(read(path)).buffer
+const {openIndex, openProviders} = await import("../web/ip.mjs")
+const {handler} = await import("../worker/api.mjs")
+const worker = handler(openIndex(buffer("ipv4.bin"),4), openIndex(buffer("ipv6.bin"),6),
+  openProviders(buffer("provider.bin")))
+const endpoint = html.match(/data-worker="([^"]+)"/)[1]
+get("form").dataset = {worker:endpoint}
+let release
+const slow = new Promise(resolve => { release = resolve })
+let delay = slow, offline = false
+globalThis.fetch = async (path, options) => {
+  if (String(path).startsWith(endpoint)) {
+    requests.push(new Request(path, options))
+    if (offline) throw new Error("offline")
+    return worker(requests.at(-1).clone())
+  }
+  assert.match(path, /^\.\/(manifest\.json|ipv[46]\.bin|provider\.bin)$/)
   files.push(path)
-  return new Response(readFileSync(process.argv[2] + "/" + path))
+  if (path.endsWith(".bin")) await delay
+  return new Response(read(path))
 }
 await import("../web/app.mjs")
 assert.deepEqual(files, ["./manifest.json"])
 const submit = () => get("form").onsubmit({preventDefault() {}})
-const codes = () => get("tbody").children.map(row => row.children[2].textContent)
-get("input").value = "10.0.1.3"
+const rows = () => get("tbody").children.map(row => row.children.map(c => c.textContent))
+get("#ip").value = "bad"
 await submit()
-assert.deepEqual(codes(), ["CN"])
-assert.deepEqual(files, ["./manifest.json", "./ipv4.bin"])
+assert.equal(requests.length, 0)
+assert.deepEqual(files, ["./manifest.json"])
+get("#ip").value = "10.0.1.3"
+await submit()
+assert.deepEqual(rows(), [["10.0.1.3","China","CN","AWS · us-east-1 · AMAZON, EC2"]])
+assert.equal(requests[0].url, endpoint + "?ip=10.0.1.3")
+assert.deepEqual(files, ["./manifest.json", "./ipv4.bin", "./provider.bin"])
 get("#batch").onclick()
+get("textarea").value = "10.0.1.4 10.0.1.12 10.0.1.16 10.0.1.4 invalid"
+await submit()
+assert.deepEqual(await requests[1].json(), {ips:["10.0.1.4","10.0.1.12","10.0.1.16"]})
+assert.deepEqual(rows().map(r => r[3]), ["AWS · us-east-1 · AMAZON","Google","Cloudflare · 10.0.1.16/28","AWS · us-east-1 · AMAZON",""])
+get("#local-only").checked = true
+const waiting = submit()
+assert.equal(requests.length, 2)
+release()
+await waiting
+assert.equal(requests.length, 2)
+get("#local-only").checked = false
+offline = true
 get("textarea").value = "10.0.1.4\n2001:db8:1::1，127.0.0.1 invalid"
 await submit()
-assert.deepEqual(codes(), ["CN","US","XX","—"])
+assert.equal(requests[2].url, endpoint + "?ip=2001%3Adb8%3A1%3A%3A1")
+assert.deepEqual(rows().map(r=>r[2]), ["CN","US","XX","—"])
+assert.equal(rows()[1][3], "Google Cloud · asia-southeast1")
 assert.match(get("#summary").textContent, /已识别 2 · 未知 1 · 格式错误 1/)
 await submit()
-assert.deepEqual(files, ["./manifest.json", "./ipv4.bin", "./ipv6.bin"])
+assert.equal(requests.length, 3)
+assert.deepEqual(files, ["./manifest.json", "./ipv4.bin", "./provider.bin", "./ipv6.bin"])
 get("#clear").onclick()
 assert.equal(get("textarea").value, "")
 assert.equal(get("#result").hidden, true)
-console.log("Pages single and batch queries, lazy loading and clear passed")
+
+// Fresh tab, large cold batch and a provider boundary at the last IPv6 bit.
+const {query} = await import("../web/query.mjs?fresh")
+const signal = new AbortController().signal
+delay = new Promise(resolve => { release = resolve })
+offline = false
+const many = Array.from({length:201}, (_, i) => "10.0.1." + i)
+const cold = await query(many, endpoint, signal)
+assert.deepEqual(requests.slice(3).map(r => r.method), ["POST","POST","GET"])
+assert.deepEqual(cold[3], {ip:"10.0.1.3",country:"CN",provider:"aws",aws:{region:"us-east-1",services:["AMAZON","EC2"]}})
+assert.deepEqual(cold[32], {ip:"10.0.1.32",country:"XX"})
+release()
+assert.deepEqual(await query(many, null, signal), cold)
+const addresses = ["2001:db8:1::", "2001:db8:1::1","2001:db8:1::2"]
+const network = globalThis.fetch
+let canceled = false
+globalThis.fetch = (path, options) => path instanceof URL ? new Promise((resolve,reject) => {
+  options.signal.addEventListener("abort", () => { canceled = true; reject(new Error("aborted")) })
+}) : network(path,options)
+const local = await query(addresses, endpoint, signal)
+assert.deepEqual(local.map(r => r.google.cloud), [false,true,false])
+assert.equal(canceled, true)
+console.log("Pages cold/warm, offline, local-only, cancellation and batch tests passed")

@@ -11,7 +11,7 @@ case ${1:-} in
     data="$work/data"
     mkdir "$data"
     git fetch --no-tags origin refs/heads/data
-    git archive FETCH_HEAD ipv4.bin ipv6.bin manifest.json | tar -x -C "$data"
+    git archive FETCH_HEAD ipv4.bin ipv6.bin provider.bin manifest.json | tar -x -C "$data"
     ;;
   '')
     branches=(raw data pages)
@@ -24,7 +24,7 @@ case ${1:-} in
 esac
 jq -e '.legacy == false and .ipv4.ranges > 0 and .ipv6.ranges > 0' "$data/manifest.json" >/dev/null
 scripts/pages.sh "$data"
-for file in build/pages/{index.html,ipv4.bin,ipv6.bin}; do
+for file in build/pages/{index.html,ipv4.bin,ipv6.bin,provider.bin}; do
   test -s "$file"
 done
 

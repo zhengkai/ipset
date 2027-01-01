@@ -47,6 +47,15 @@ fetch lacnic https://ftp.lacnic.net/pub/stats/lacnic/delegated-lacnic-latest \
 fetch ripencc "$ripe/ripencc/delegated-ripencc-latest" \
   "$apnic/ripe-ncc/delegated-ripencc-latest"
 
+previous=build/raw
+if git show-ref --verify --quiet refs/remotes/origin/raw; then
+  previous="$stage/.previous"
+  mkdir "$previous"
+  git archive refs/remotes/origin/raw | tar -x -C "$previous"
+fi
+go run ./cmd/providers -out "$stage" -previous "$previous"
+rm -rf "$stage/.previous"
+
 rm -rf build/raw
 mv "$stage" build/raw
-echo 'Downloaded all five registries to build/raw'
+echo 'Prepared all registries and provider snapshots in build/raw'

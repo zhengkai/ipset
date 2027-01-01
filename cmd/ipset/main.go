@@ -12,6 +12,8 @@ import (
 	"path/filepath"
 	"strings"
 	"time"
+
+	"github.com/zhengkai/ipset/plugins"
 )
 
 type stats struct {
@@ -107,6 +109,15 @@ func build(raw, old, dir string, epoch int64) error {
 	}
 	db := newMMDB()
 	manifest := map[string]any{"updated": time.Unix(epoch, 0).UTC(), "legacy": old != ""}
+	enabled := plugins.Providers
+	if old != "" {
+		enabled = nil
+	}
+	providers, err := writeProviders(raw, dir, enabled)
+	if err != nil {
+		return err
+	}
+	manifest["providers"] = providers
 	byFamily := map[string][]span{}
 	for _, r := range input {
 		v := "ipv6"
@@ -134,7 +145,7 @@ func build(raw, old, dir string, epoch int64) error {
 }
 
 func main() {
-	raw := flag.String("raw", "build/raw", "directory with five delegated files")
+	raw := flag.String("raw", "build/raw", "directory with RIR and provider snapshots")
 	old := flag.String("legacy", "", "local benchmark only: old dist directory")
 	out := flag.String("out", "build/data", "new directory for generated files")
 	epoch := flag.Int64("epoch", time.Now().Unix(), "build time in Unix seconds")

@@ -4,7 +4,7 @@
 
 直接在浏览器中输入 IPv4 或 IPv6，点击「查询」查看登记国家或地区。选择「批量查询」可一次粘贴最多 1,000 个地址，支持换行、逗号或空格分隔，结果可一键复制。无需 GitHub 账号、Fork 仓库或运行工作流。
 
-页面按需下载地址库。首次查询 IPv4 时只下载 IPv4 索引，查询 IPv6 时再下载 IPv6 索引。同一页面内重复查询复用已加载的索引。输入的地址仅在浏览器内处理。
+进入页面只取统计清单。首次有效查询时并行下载对应的 IPv4 或 IPv6 索引和共享的厂商索引。**索引尚未就绪时，页面也会将有效 IP 发给 [Worker](https://ipset.x01.workers.dev/?ip=8.8.8.8)**，优先显示先成功的结果。索引下载完成后，同一页面内该地址族的查询都在本地完成。勾选「仅本地查询」即可全程在浏览器内处理，Worker 不可用时也可以等待本地查询。
 
 登记地可能与实际使用地不同，尤其是跨国运营商、云服务和 Anycast 地址。详见 [RIR 统计格式](https://www.apnic.net/about-apnic/corporate-documents/documents/resource-guidelines/rir-statistics-exchange-format/)。
 
@@ -17,33 +17,50 @@
 | [ipv4/cn.txt](https://raw.githubusercontent.com/zhengkai/ipset/data/ipv4/cn.txt)、[ipv6/cn.txt](https://raw.githubusercontent.com/zhengkai/ipset/data/ipv6/cn.txt) | 国家和地区代码小写，每行一个 CIDR，按地址升序 |
 | [country.mmdb](https://raw.githubusercontent.com/zhengkai/ipset/data/country.mmdb) | MaxMind DB 格式，保留原项目的 country.iso_code、country.names.zh 和 country.names.en |
 | [ipv4.bin](https://raw.githubusercontent.com/zhengkai/ipset/data/ipv4.bin)、[ipv6.bin](https://raw.githubusercontent.com/zhengkai/ipset/data/ipv6.bin) | 无需解压或反序列化的查询索引 |
+| [provider.bin](https://raw.githubusercontent.com/zhengkai/ipset/data/provider.bin) | AWS、Google、Cloudflare 的 IPv4 和 IPv6 合并索引 |
 | [manifest.json](https://raw.githubusercontent.com/zhengkai/ipset/data/manifest.json) | UTC 构建时间、连续地址段数、CIDR 数、冲突区间数和索引大小 |
 
-[raw 分支](https://github.com/zhengkai/ipset/tree/raw) 保存 AFRINIC、APNIC、ARIN、LACNIC 和 RIPE NCC 的原始文本。各来源 URL 见 [下载脚本](scripts/download.sh)。分发或使用前请了解各数据源的使用条款。
+[raw 分支](https://github.com/zhengkai/ipset/tree/raw) 保存 AFRINIC、APNIC、ARIN、LACNIC 和 RIPE NCC 的原始文本。各来源 URL 见 [下载脚本](scripts/download.sh)。厂商原文保存在同一分支的 `aws/`、`google/`、`cloudflare/` 子目录。分发或使用前请了解各数据源的使用条款。
 
 编译器检查各文件的 IPv4 和 IPv6 汇总行及记录数。IPv4 按起点和数量确定区间，IPv6 按前缀长度确定区间。合并相邻同归属地址后切分成精确 CIDR。未分配、保留或登记地冲突的部分不写入分国列表和 MMDB，查询时返回 XX。
 
 ## Worker API
 
-在以下命令中替换 Worker 地址。
+[在线示例](https://ipset.x01.workers.dev/?ip=8.8.8.8)
 
 ```bash
-base=https://ipset.YOUR_SUBDOMAIN.workers.dev
+base=https://ipset.x01.workers.dev
 curl "$base/?ip=8.8.8.8"
 curl "$base/?ip=2001:4860:4860::8888&format=text"
 curl "$base/"
+curl "$base/" -H 'Content-Type: application/json' -d '{"ips":["8.8.8.8","18.192.0.1"]}'
 ```
 
 第一条命令的示例响应为
 
 ```json
-{"ip":"8.8.8.8","country":"US","name":"美国"}
+{"ip":"8.8.8.8","country":"US","provider":"google","google":{"cloud":false}}
 ```
 
-- 仅接受 GET。默认返回 JSON，`format=text` 只返回两位代码。
+- GET 默认返回 JSON，`country` 始终在顶层，不包含本地化名称。`format=text` 只返回两位代码。
+- POST 接收 1 至 100 个地址的 JSON 对象，正文最多 8 KiB。按输入顺序返回 `{"results":[...]}`，每项与 GET 的 JSON 一致。任一地址无效会拒绝整批请求。
 - 省略 `ip` 时，用 Cloudflare 提供的 `CF-Connecting-IP` 查询同一份登记库。IPv4 映射地址按 IPv4 查询。
 - 未知地址返回 HTTP 200 和 `XX`。无效或重复的 IP 参数、非法格式返回 HTTP 400。
 - 允许跨域读取。服务不需要 KV、D1 或 R2。公开接口会消耗账号的 [Workers 请求额度](https://developers.cloudflare.com/workers/platform/limits/)，批量任务推荐在浏览器本地执行。
+
+### 厂商字段
+
+仅匹配到厂商时添加 `provider` 和同名详情对象。云区域与 RIR 登记地相互独立。举例来说，下面的 AWS 地址在德国法兰克福区域，登记代码仍为 US。
+
+```json
+{"ip":"18.192.0.1","country":"US","provider":"aws","aws":{"region":"eu-central-1","services":["AMAZON","EC2"]}}
+```
+
+- [AWS](https://ip-ranges.amazonaws.com/ip-ranges.json) 合并所有命中前缀的服务标签，排序去重后写入 `aws.services`。
+- [Google](https://www.gstatic.com/ipranges/goog.json) 中命中 [Google Cloud](https://www.gstatic.com/ipranges/cloud.json) 的地址带有 `google.cloud: true` 和区域信息，其他 Google 地址为 `false`。AWS 和 Google 单个区域使用 `region`，多个区域使用 `regions` 数组。
+- [Cloudflare](https://www.cloudflare.com/ips/) 仅覆盖官方公布的代理地址段，`cloudflare.cidr` 给出最长匹配前缀。不能据此判断所有 Cloudflare 服务，例如 1.1.1.1。
+
+每家厂商独立实现一个 [Go 插件](plugins/)，在 [plugins.go](plugins/plugins.go) 注册。下载或校验失败时整组复用该厂商最近一次能通过校验的原始文件并输出警告。无可用快照或不同厂商覆盖同一 IP 时，构建失败，保留线上数据。
 
 ## 构建与验证
 
@@ -63,12 +80,14 @@ npx wrangler@4 dev             # 在仓库根目录启动 Worker
 
 ## 二进制格式
 
-每个文件开头 8 字节依次是 ASCII 魔数 `IPS1`、地址族（4 或 6）、地址键字节数以及两个保留零字节。后续记录按起点递增，每条由网络字节序地址键和两个大写 ASCII 代码字节组成。
+国家索引文件开头 8 字节依次是 ASCII 魔数 `IPS1`、地址族（4 或 6）、地址键字节数以及两个保留零字节。后续记录按起点递增，每条由网络字节序地址键和两个大写 ASCII 代码字节组成。
 
 IPv4 键为 4 字节。IPv6 区间全部对齐到 /64 时只存高 8 字节，任一边界无法表示时全表用 16 字节。二分查找小于等于目标的最后一个起点。空洞起点写 XX，首条记录之前也返回 XX。参考实现见 [web/ip.mjs](web/ip.mjs)，测量见 [存储比较](think/worker/2027-01-01.md)。
 
+厂商索引以 `IPP1` 开头，随后两个大端 uint32 分别存储 IPv4 和 IPv6 边界数。两张有序表依次写入完整的 4 或 16 字节地址和大端 uint16 字典编号。文件末尾为 UTF-8 JSON 数组，编号 0 为 null，表示未命中。
+
 ## 维护与自动更新
 
-网页源码在 master 的 `web/`，完整静态站点发布到 [pages 分支](https://github.com/zhengkai/ipset/tree/pages) 根目录。网站改动推送至 master 后自动复用 data 的两份索引和清单，没有 data 分支时会先生成首份快照。网站独立于 Worker 运行，首次部署见[维护者清单](TODO.md)。
+网页源码在 master 的 `web/`，完整静态站点发布到 [pages 分支](https://github.com/zhengkai/ipset/tree/pages) 根目录。网站改动推送至 master 后自动复用 data 的三份索引和清单。编译器或插件变更触发全量重建。自行部署时，可修改或移除 `web/index.html` 表单的 `data-worker` 属性。首次部署见[维护者清单](TODO.md)。
 
 master 上的 [Refresh 工作流](.github/workflows/refresh.yml) 每天 UTC 00:16（北京时间 08:16）计划运行，也支持手动触发。下载、编译或测试失败时不会推送数据。定时更新对 raw、data、pages 使用原子推送和远端版本校验。raw 保留最近 10 个有变化的快照，data 和 pages 各保留一个根提交。请勿在这三个分支保存手工修改。

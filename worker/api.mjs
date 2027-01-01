@@ -1,23 +1,53 @@
-import {parseIP, region} from "../web/ip.mjs"
+import {answer, parseIP} from "../web/ip.mjs"
 
-export function handler(v4, v6) {
+const headers = {"Access-Control-Allow-Origin": "*", "Cache-Control": "no-store"}
+const error = (status, error) => Response.json({error}, {status, headers})
+
+async function batch(request, lookup) {
+  const limit = 8192
+  if (+request.headers.get("content-length") > limit) return error(413, "Body too large")
+  let ips
+  try {
+    const bytes = new Uint8Array(limit)
+    let length = 0
+    for await (const chunk of request.body) {
+      if (length + chunk.length > limit) return error(413, "Body too large")
+      bytes.set(chunk, length)
+      length += chunk.length
+    }
+    ips = JSON.parse(new TextDecoder().decode(bytes.subarray(0, length))).ips
+  } catch {
+    return error(400, "Invalid JSON")
+  }
+  if (!Array.isArray(ips) || !ips.length || ips.length > 100) return error(400, "Expected 1 to 100 IPs")
+  const results = []
+  for (const ip of ips) {
+    const words = typeof ip === "string" && parseIP(ip)
+    if (!words) return error(400, "Invalid IP")
+    results.push(lookup(ip, words))
+  }
+  return Response.json({results}, {headers})
+}
+
+export function handler(v4, v6, providers) {
+  const lookup = (ip, words) => answer(ip, words, words.length === 1 ? v4 : v6, providers)
   return request => {
     const url = new URL(request.url)
-    const headers = {"Access-Control-Allow-Origin": "*", "Cache-Control": "no-store"}
-    const error = (status, error) => Response.json({error}, {status, headers})
-    if (request.method !== "GET") {
-      headers.Allow = "GET"
-      return error(405, "GET required")
-    }
     if (url.pathname !== "/") return error(404, "Not found")
+    if (request.method === "POST") return batch(request, lookup)
+    const allow = "GET, POST, OPTIONS"
+    if (request.method === "OPTIONS") return new Response(null, {status: 204, headers: {
+      ...headers, "Access-Control-Allow-Methods": allow, "Access-Control-Allow-Headers": "Content-Type"
+    }})
+    if (request.method !== "GET") return Response.json({error: "Unsupported method"},
+      {status: 405, headers: {...headers, Allow: allow}})
     const params = url.searchParams
     const format = params.get("format") ?? "json"
     if (!["json", "text"].includes(format)) return error(400, "Invalid format")
     const ip = params.get("ip") ?? request.headers.get("CF-Connecting-IP")
     const words = parseIP(ip)
     if (!words || params.getAll("ip").length > 1) return error(400, "Invalid IP")
-    const country = words.length === 1 ? v4(words) : v6(words)
-    if (format === "text") return new Response(country, {headers})
-    return Response.json({ip, country, name: region(country)}, {headers})
+    if (format === "text") return new Response((words.length === 1 ? v4 : v6)(words), {headers})
+    return Response.json(lookup(ip, words), {headers})
   }
 }

@@ -26,12 +26,12 @@ button:hover,a:hover,#copy { color:var(--blue) }
 .modes [aria-pressed=true] { color:var(--blue); border-color:var(--blue) }
 .local,small { font-size:13px; color:var(--muted) }
 svg { width:19px; height:19px }
-.local { gap:5px; padding-bottom:8px }
-.local svg { color:#168572; width:16px }
+.local { gap:5px; padding-bottom:8px; cursor:pointer }
+.notice { display:block; margin-top:14px }
 .entry { gap:12px; margin:22px 0 14px; align-items:stretch }
-input,textarea { min-width:0; flex:1; font:17px/1.6 var(--mono); border:1px solid #bdcbe0; border-radius:9px; padding:14px 17px; color:var(--ink); resize:vertical }
+#ip,textarea { min-width:0; flex:1; font:17px/1.6 var(--mono); border:1px solid #bdcbe0; border-radius:9px; padding:14px 17px; color:var(--ink); resize:vertical }
 ::placeholder { font:15px system-ui; color:#7789a3 }
-input:focus,textarea:focus { outline:3px solid #e0ebff; border-color:var(--blue) }
+#ip:focus,textarea:focus { outline:3px solid #e0ebff; border-color:var(--blue) }
 [type=submit] { justify-content:center; align-self:flex-end; gap:8px; height:57px; width:128px; color:white; background:var(--blue); border-radius:9px; font-weight:600; font-size:16px }
 [type=submit]:hover { color:white; background:#1046b4 }
 .examples { gap:8px 14px; flex-wrap:wrap; font-size:13px; color:var(--muted) }
@@ -45,8 +45,9 @@ strong { display:block; margin-top:7px; font:600 28px var(--mono); letter-spacin
 table { width:100%; margin-top:14px; text-align:left; border-collapse:collapse; table-layout:fixed; font-size:14px }
 th,td { padding:10px 8px; overflow-wrap:anywhere }
 th { background:#f5f8fc; font-weight:500; color:var(--muted) }
-th:first-child { width:54% }
-th:last-child { width:16% }
+th:first-child { width:31% }
+th:nth-child(3) { width:10% }
+th:last-child { width:36% }
 td:first-child,td:last-child { font-family:var(--mono) }
 td { border-bottom:1px solid var(--line) }
 @media (max-width:660px) {
@@ -61,7 +62,7 @@ td { border-bottom:1px solid var(--line) }
   .modes { gap:16px; font-size:15px }
   .local { font-size:11px }
   .entry { flex-direction:column; margin-top:14px }
-  input,textarea { flex:auto; padding:12px }
+  #ip,textarea { flex:auto; padding:12px }
   [type=submit] { width:100%; height:46px }
   .examples { gap:8px }
   .metrics { font-size:12px; grid-template-columns:repeat(2,1fr) }
@@ -70,5 +71,7 @@ td { border-bottom:1px solid var(--line) }
   .info { margin:26px 0 }
   small { font-size:12px }
   th,td { padding:8px 3px; font-size:13px }
-  th:first-child { width:50% }
+  th:first-child { width:28% }
+  th:nth-child(3) { width:15% }
+  th:last-child { width:31% }
 }

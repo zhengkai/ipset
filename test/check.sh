@@ -8,7 +8,7 @@ test/download.sh
 test/publish.sh
 stage=$(mktemp -d)
 trap 'rm -rf "$stage"' EXIT
-mkdir "$stage/raw"
+cp -R test/fixtures "$stage/raw"
 i=0
 for name in afrinic apnic arin lacnic ripencc; do
   i=$((i+1))

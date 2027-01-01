@@ -13,7 +13,7 @@ echo private >source
 git add source
 git -c user.name=test -c user.email=test@example.com commit -qm initial
 mkdir -p build/{raw,data}
-for f in build/raw/{apnic,afrinic,arin,lacnic,ripencc}.txt build/data/{ipv4.bin,ipv6.bin,country.mmdb}; do
+for f in build/raw/{apnic,afrinic,arin,lacnic,ripencc}.txt build/data/{ipv4.bin,ipv6.bin,provider.bin,country.mmdb}; do
   echo placeholder > "$f"
 done
 echo '{"legacy":false,"ipv4":{"ranges":1},"ipv6":{"ranges":1}}' >build/data/manifest.json
@@ -43,12 +43,12 @@ echo 'updated' >web/index.html
 scripts/publish.sh --pages-only
 [[ $(git show origin/pages:index.html) == updated ]]
 [[ $(git rev-list --count origin/pages) == 1 ]]
-for file in ipv4.bin ipv6.bin manifest.json; do
+for file in ipv4.bin ipv6.bin provider.bin manifest.json; do
   [[ $(git rev-parse "origin/pages:$file") == "$(git rev-parse "origin/data:$file")" ]]
 done
 [[ $raw == "$(git rev-parse origin/raw)" && $data == "$(git rev-parse origin/data)" ]]
 [[ $(git rev-list --count origin/raw) == 10 && $(git rev-list --count origin/data) == 1 ]]
 [[ $(git show origin/raw~9:apnic.txt) == 3 && $(git show origin/data:ipv4.bin) == 12 ]]
-[[ $(git ls-tree --name-only origin/data | wc -l) == 4 ]]
+[[ $(git ls-tree --name-only origin/data | wc -l) == 5 ]]
 [[ $(git ls-tree --name-only origin/raw | wc -l) == 5 ]]
 [[ $(git ls-files) == source ]]

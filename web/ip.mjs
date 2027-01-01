@@ -38,33 +38,57 @@ export function parseIP(text) {
   return words
 }
 
+// The last boundary at or below the address owns the following interval.
+function find(data, base, count, width, words) {
+  let lo = 0, hi = count
+  while (lo < hi) {
+    const mid = (lo + hi) >>> 1
+    const offset = base + mid * (width + 2)
+    let diff = 0
+    for (let i = 0; i < width && diff === 0; i += 4) {
+      diff = data.getUint32(offset + i) - words[i / 4]
+    }
+    if (diff <= 0) lo = mid + 1
+    else hi = mid
+  }
+  return lo === 0 ? -1 : base + lo * (width + 2) - 2
+}
+
 export function openIndex(buffer, family) {
   const data = new DataView(buffer)
   const width = data.getUint8(5)
-  const size = width + 2
-  const count = (data.byteLength - 8) / size
+  const count = (data.byteLength - 8) / (width + 2)
   if (data.getUint32(0) !== 0x49505331 || data.getUint8(4) !== family ||
       !(family === 4 ? width === 4 : width === 8 || width === 16) ||
       count < 1 || !Number.isInteger(count)) throw new Error("Invalid IPSet index")
   return words => {
-    let lo = 0, hi = count
-    while (lo < hi) {
-      const mid = (lo + hi) >>> 1
-      const offset = 8 + mid * size
-      let diff = 0
-      for (let i = 0; i < width && diff === 0; i += 4) {
-        diff = data.getUint32(offset + i) - words[i / 4]
-      }
-      if (diff <= 0) lo = mid + 1
-      else hi = mid
-    }
-    if (lo === 0) return "XX"
-    const end = 8 + lo * size
-    return String.fromCharCode(data.getUint8(end - 2), data.getUint8(end - 1))
+    const pos = find(data, 8, count, width, words)
+    return pos < 0 ? "XX" : String.fromCharCode(data.getUint8(pos), data.getUint8(pos + 1))
   }
 }
 
-const names = new Intl.DisplayNames(["zh-CN"], {type: "region"})
-export function region(code) {
-  return code === "XX" ? "未知" : names.of(code)
+export function openProviders(buffer) {
+  const data = new DataView(buffer)
+  const n4 = data.getUint32(4), n6 = data.getUint32(8)
+  const v6 = 12 + n4 * 6
+  const offset = v6 + n6 * 18
+  if (data.getUint32(0) !== 0x49505031 || offset >= data.byteLength) throw new Error("Invalid IPP1 index")
+  const records = JSON.parse(new TextDecoder().decode(new Uint8Array(buffer, offset)))
+  if (!Array.isArray(records) || records[0] !== null) throw new Error("Invalid provider dictionary")
+  return words => {
+    const pos = words.length === 1 ? find(data, 12, n4, 4, words) : find(data, v6, n6, 16, words)
+    const id = pos < 0 ? 0 : data.getUint16(pos)
+    if (id >= records.length) throw new Error("Invalid provider ID")
+    return records[id]
+  }
+}
+
+export function answer(ip, words, country, providers) {
+  const row = {ip, country: country(words)}
+  const match = providers(words)
+  if (match) {
+    row.provider = match.provider
+    row[match.provider] = match[match.provider]
+  }
+  return row
 }
