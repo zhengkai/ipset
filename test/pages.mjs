@@ -181,11 +181,11 @@ assert.deepEqual(networks.map(row => row.isp?.id), [
 ])
 assert.equal(networks[1].provider, "google")
 assert.deepEqual(networks.slice(2,9).map(row => row.isp.name), [
-  "中国电信","中国联通","中国移动","中国教育和科研计算机网","中国科技网","中国铁通","中国广电网"
+  "电信","联通","移动","教育网","科技网","铁通","广电网"
 ])
 assert.deepEqual(networks[2], {ip:ips[2],country:"CN",
   asn:{number:4134, name:"China Telecom"},
-  isp:{id:"china-telecom", name:"中国电信", asn:4134, source:"RIPE RIS"}})
+  isp:{id:"china-telecom", name:"电信", asn:4134, source:"RIPE RIS"}})
 assert.deepEqual(networks[3].isp.asns, [4837,9929])
 assert.deepEqual(networks[3].asns, [
   {number:4837, name:"CHINA UNICOM China169 Backbone"},
@@ -200,7 +200,7 @@ const ispResponse = await worker(new Request(endpoint, {method:"POST",body:JSON.
 assert.deepEqual(networks, (await ispResponse.json()).results)
 await get("#copy").onclick()
 assert.equal(get("#copy").use.href, "./icons.svg#check")
-assert.match(copied, /中国联通 · AS4837, AS9929/)
+assert.match(copied, /联通 · AS4837, AS9929/)
 assert.doesNotMatch(copied, /RIPE RIS/)
 
 // Fresh tab, large cold batch and a provider boundary at the last IPv6 bit.

@@ -100,23 +100,23 @@ ASN 与国家和厂商独立匹配，未标记厂商也可有 ASN。原有 `isp`
 
 ### 中国运营商与科研网络
 
-仅当 `country` 为 `CN` 且最长匹配路由的来源明确时，查询结果才附加 `isp`。它可以与云厂商字段共存。`isp.id` 对应 [下载区](https://zhengkai.github.io/ipset/#china-networks) 的 `providers/<id>.txt`，`isp.name` 返回中文名称，顶层 `asn.name` 仍按 ASN 名录和登记信息取值。来源为单个 ASN 时返回 `asn`，同一网络的多个 ASN 用 `asns` 表示。
+仅当 `country` 为 `CN` 且最长匹配路由的来源明确时，查询结果才附加 `isp`。它可以与云厂商字段共存。`isp.id` 对应 [下载区](https://zhengkai.github.io/ipset/#china-networks) 的 `providers/<id>.txt`，`isp.name` 返回中文简称，顶层 `asn.name` 仍按 ASN 名录和登记信息取值。来源为单个 ASN 时返回 `asn`，同一网络的多个 ASN 用 `asns` 表示。
 
 [教育网示例](https://ipset.9farm.com/?ip=101.6.6.6)
 
 ```json
-{"ip":"101.6.6.6","country":"CN","asn":{"number":4538,"name":"China Education and Research Network Center"},"isp":{"id":"cernet","name":"中国教育和科研计算机网","asn":4538,"source":"RIPE RIS"}}
+{"ip":"101.6.6.6","country":"CN","asn":{"number":4538,"name":"China Education and Research Network Center"},"isp":{"id":"cernet","name":"教育网","asn":4538,"source":"RIPE RIS"}}
 ```
 
 | isp.id | 网络 | APNIC 登记示例 |
 | --- | --- | --- |
-| `china-telecom` | 中国电信 | [AS4134](https://rdap.apnic.net/autnum/4134)、[AS4809](https://rdap.apnic.net/autnum/4809) |
-| `china-unicom` | 中国联通 | [AS4837](https://rdap.apnic.net/autnum/4837)、[AS9929](https://rdap.apnic.net/autnum/9929) |
-| `china-mobile` | 中国移动 | [AS9808](https://rdap.apnic.net/autnum/9808) |
-| `cernet` | 中国教育和科研计算机网，含 CERNET2 | [AS4538](https://rdap.apnic.net/autnum/4538)、[AS23910](https://rdap.apnic.net/autnum/23910) |
-| `cstnet` | 中国科技网 | [AS7497](https://rdap.apnic.net/autnum/7497) |
-| `china-tietong` | 中国铁通 | [AS9394](https://rdap.apnic.net/autnum/9394)、[AS24138](https://rdap.apnic.net/autnum/24138) |
-| `chinabtn` | 中国广电网 CHINABTN | [AS7641](https://rdap.apnic.net/autnum/7641)、[AS146838](https://rdap.apnic.net/autnum/146838) |
+| `china-telecom` | 电信 | [AS4134](https://rdap.apnic.net/autnum/4134)、[AS4809](https://rdap.apnic.net/autnum/4809) |
+| `china-unicom` | 联通 | [AS4837](https://rdap.apnic.net/autnum/4837)、[AS9929](https://rdap.apnic.net/autnum/9929) |
+| `china-mobile` | 移动 | [AS9808](https://rdap.apnic.net/autnum/9808) |
+| `cernet` | 教育网，含 CERNET2 | [AS4538](https://rdap.apnic.net/autnum/4538)、[AS23910](https://rdap.apnic.net/autnum/23910) |
+| `cstnet` | 科技网 | [AS7497](https://rdap.apnic.net/autnum/7497) |
+| `china-tietong` | 铁通 | [AS9394](https://rdap.apnic.net/autnum/9394)、[AS24138](https://rdap.apnic.net/autnum/24138) |
+| `chinabtn` | 广电网 CHINABTN | [AS7641](https://rdap.apnic.net/autnum/7641)、[AS146838](https://rdap.apnic.net/autnum/146838) |
 
 [完整 ASN 清单](plugins/ris/china.go) 包含部分省级网络和教育网节点，依据 APNIC 登记人工核对。每天按同一份 RIPE RIS 快照更新路由范围。未收录的 ASN、观测不足、不同机构共同宣告或登记冲突时省略 `isp`。这些信息只能说明路由来源，无法确定用户的地理位置、接入方式或套餐。纯文本响应和 MMDB 仍只提供国家代码。
 
