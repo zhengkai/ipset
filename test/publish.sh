@@ -26,7 +26,9 @@ git add source
 git commit -qm 'chore: 生成旧版数据快照'
 # Migrate a reader of the previous two-commit data branch.
 git push -q origin HEAD:refs/heads/data
-git clone -q --single-branch -b data "$dir/origin" "$dir/reader"
+git --git-dir="$dir/origin" symbolic-ref HEAD refs/heads/data
+git clone -q --single-branch "$dir/origin" "$dir/reader"
+[[ $(git -C "$dir/reader" branch --show-current) == data ]]
 git add .github
 git commit -qm 'ci: 加入工作流'
 mkdir -p build/{raw,data/providers,data/bin}

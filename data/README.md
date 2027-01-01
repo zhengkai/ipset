@@ -1,8 +1,8 @@
 # IPSet 数据下载
 
-[在线查询](https://ipset.9farm.com/web) · [API 示例](https://ipset.9farm.com/?ip=101.6.6.6) · [项目文档](https://github.com/zhengkai/ipset/tree/master) · [原始数据](https://github.com/zhengkai/ipset/tree/raw)
+[在线查询](https://ipset.9farm.com/web) · [API 文档](https://github.com/zhengkai/ipset/blob/master/README.md#worker-api) · [API 示例](https://ipset.9farm.com/?ip=101.6.6.6) · [源码与构建说明](https://github.com/zhengkai/ipset/tree/master) · [原始数据](https://github.com/zhengkai/ipset/tree/raw)
 
-每天自动检查更新。[manifest.json](./manifest.json) 中的 `updated` 表示查询索引最后一次变化的时间（UTC）。国家或地区代码表示 IP 地址的登记地，实际使用地可能不同。
+默认分支 `data` 提供可直接使用的 IP 数据，每天自动检查更新。[manifest.json](./manifest.json) 中的 `updated` 表示查询索引最后一次变化的时间（UTC）。国家或地区代码表示 IP 地址的登记地，实际使用地可能不同。
 
 ## 按用途下载
 
@@ -39,10 +39,10 @@ curl -fSL "$base/ipv4/cn.txt" -o cn-ipv4.txt
 curl -fSL "$base/providers/cernet.txt" -o cernet.txt
 ```
 
-需要整套数据时，首次克隆 `data` 分支。
+需要整套数据时，克隆默认分支即可。`--single-branch` 可以省去源码和原始数据等其他分支的下载。
 
 ```bash
-git clone --single-branch --branch data https://github.com/zhengkai/ipset.git ipset-data
+git clone --single-branch https://github.com/zhengkai/ipset.git ipset-data
 ```
 
 后续更新前，请确保工作区干净。

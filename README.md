@@ -1,6 +1,6 @@
 # IPSet
 
-**[打开 IP 归属查询网页](https://zhengkai.github.io/ipset/)**
+**[在线查询](https://ipset.9farm.com/web) · [数据下载](https://github.com/zhengkai/ipset#按用途下载) · [API 文档](#worker-api)**
 
 直接在浏览器中输入 IPv4 或 IPv6，点击「查询」查看登记国家或地区。选择「批量查询」可一次粘贴最多 1,000 个地址，支持换行、逗号或空格分隔，结果可一键复制。无需 GitHub 账号、Fork 仓库或运行工作流。
 
@@ -16,7 +16,7 @@
 
 ## 数据
 
-每天自动更新五家区域互联网注册机构（RIR）的分配记录。需要离线集成时，可从 [data 分支](https://github.com/zhengkai/ipset/tree/data) 下载以下文件。
+默认分支 [`data`](https://github.com/zhengkai/ipset) 提供以下下载文件。项目每天检查五家区域互联网注册机构（RIR）的分配记录、路由和厂商列表，有变化时更新数据。
 
 | 文件 | 内容 |
 | --- | --- |
@@ -26,7 +26,7 @@
 | [asn4.json](https://raw.githubusercontent.com/zhengkai/ipset/data/asn4.json) · [bin/asn4.bin](https://raw.githubusercontent.com/zhengkai/ipset/data/bin/asn4.bin)、[asn6.json](https://raw.githubusercontent.com/zhengkai/ipset/data/asn6.json) · [bin/asn6.bin](https://raw.githubusercontent.com/zhengkai/ipset/data/bin/asn6.bin) | 全球路由来源 ASN 及名称索引 |
 | [provider.json](https://raw.githubusercontent.com/zhengkai/ipset/data/provider.json) · [bin/provider.bin](https://raw.githubusercontent.com/zhengkai/ipset/data/bin/provider.bin) | 厂商、公开请求出口和部分路由来源的双栈索引 |
 | [厂商 IP 列表](https://zhengkai.github.io/ipset/#providers) · [全部下载 ZIP](https://zhengkai.github.io/ipset/providers/ipset-providers.zip) | `providers/<厂商>.txt` 每行一个 CIDR，IPv4 在前，IPv6 在后。可按厂商下载并查阅官方来源 |
-| [manifest.json](https://raw.githubusercontent.com/zhengkai/ipset/data/manifest.json) | UTC 构建时间、连续地址段数、CIDR 数、冲突区间数和索引大小 |
+| [manifest.json](https://raw.githubusercontent.com/zhengkai/ipset/data/manifest.json) | 查询索引最后变更时间（UTC）、连续地址段数、CIDR 数、冲突区间数和索引大小 |
 
 五份 JSON 下载文件都是按地址升序排列的数组，每行一个区间。`start` 和 `end` 均为 IP 字符串，包含首尾地址，未命中区间省略。双栈的 `provider.json` 先列 IPv4 再列 IPv6。其他字段与查询 API 一致，国家文件提供 `country`，ASN 文件提供 `asn` 或 `asns`，厂商文件保留区域、服务、运营商等详情。
 
@@ -38,10 +38,10 @@
 
 原先直接下载二进制索引的客户端需要在文件名前加 `bin/`。Pages 上的索引 URL 保持不变。
 
-也可以只克隆 `data` 分支，后续在干净的工作区运行 `git pull --rebase`。该分支保留三个提交，依次是固定的空根提交、仅含 `.github` 的配置提交和最新数据快照。日常更新只替换第三个提交。
+需要整套数据时，只克隆默认分支即可。后续在干净的工作区运行 `git pull --rebase` 更新。
 
 ```bash
-git clone --single-branch --branch data https://github.com/zhengkai/ipset.git ipset-data
+git clone --single-branch https://github.com/zhengkai/ipset.git ipset-data
 git -C ipset-data pull --rebase
 ```
 
@@ -143,6 +143,13 @@ ASN 与国家和厂商独立匹配，未标记厂商也可有 ASN。运营商的
 
 ## 构建与验证
 
+源码和构建脚本在 [`master` 分支](https://github.com/zhengkai/ipset/tree/master)。开发和提交拉取请求时请选择 `master` 作为目标分支。首次获取源码可运行以下命令。
+
+```bash
+git clone --single-branch --branch master https://github.com/zhengkai/ipset.git ipset-src
+cd ipset-src
+```
+
 需要 Go 1.27、Bash、gzip、curl、Git、jq、Node.js 24+ 和 ShellCheck。Go 程序只使用标准库。Worker 和 Pages 没有第三方运行时依赖。GitHub Actions 和装有 google-chrome 的本地环境还会检查桌面与窄屏布局。
 
 页面操作图标取自 [Tabler Icons v3.34.1](https://github.com/tabler/tabler-icons/tree/v3.34.1/icons/outline)，所选 SVG 与 MIT 许可一同保存在 [web/icons.svg](web/icons.svg)，随网站发布。
@@ -175,7 +182,15 @@ ASN 索引以 `ASN1` 开头，随后为地址族、键宽、两个保留零字�
 
 启用 GitHub Pages 时选择 pages 分支根目录。部署 Worker 需要仓库 Secrets `CLOUDFLARE_ACCOUNT_ID`、`CLOUDFLARE_API_TOKEN` 及变量 `ENABLE_WORKER=true`。
 
-默认分支 `data` 上的 [Refresh 工作流](https://github.com/zhengkai/ipset/blob/data/.github/workflows/refresh.yml) 每天 UTC 00:16（北京时间 08:16）计划运行，也支持手动触发。工作流检出 `master` 构建，Worker 使用同一版本的代码。修改工作流请提交到 `master`，发布时会同步整个 `.github` 目录并更新第二个提交。下载、编译或测试失败时不会推送数据。定时更新对 raw、data、pages 使用原子推送和远端版本校验。raw 保留最近 10 个有变化的快照，data 保留上述三个提交，pages 仅保留一个根提交。请勿在这三个分支保存手工修改。
+默认分支 `data` 上的 [Refresh 工作流](https://github.com/zhengkai/ipset/actions/workflows/refresh.yml) 计划每天北京时间 08:16（UTC 00:16）运行，也支持手动触发。工作流检出 `master` 构建，Worker 使用同一版本的代码。下载、编译或测试失败时不会推送数据。
+
+发布脚本会校验远端版本并原子推送以下分支。请在 `master` 修改源码、工作流和 [数据下载说明](data/README.md)，直接改动发布分支的内容会被覆盖。
+
+| 分支 | 用途和提交历史 |
+| --- | --- |
+| `data` | 默认分支。依次保留固定空根提交、仅含 `.github` 的配置提交和最新数据快照。日常更新只替换第三个提交，配置变化时同步更新第二个提交。 |
+| `raw` | 上游原始文件，保留最近 10 个有变化的快照。 |
+| `pages` | 查询网站，只保留最新的一个根提交。 |
 
 仅改网站或 Worker 时复用 data。仅改编译器时用已发布的 raw 重新编译。定时刷新、手动刷新或下载来源和插件变更时重新抓取。五份查询索引逐字节一致时，保留 `manifest.updated` 和 MMDB 的 `build_epoch`，它们表示查询索引的更新时间。
 

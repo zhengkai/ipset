@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#f5f8fc">
-  <meta name="description" content="查询 IP 地址的登记国家或地区、运营商和云服务商。支持批量查询和网段下载。">
+  <meta name="description" content="单个或批量查询 IPv4、IPv6 的登记国家或地区、ASN、运营商和云服务商。提供网段列表、JSON 和 MMDB 下载。">
   <title>IPSet · IP 归属查询</title>
   <link rel="stylesheet" href="./style.css">
   <script type="module" src="./app.mjs"></script>
@@ -16,13 +16,13 @@
     </a>
     <a href="#providers"><svg class="icon" aria-hidden="true"><use href="./icons.svg#download"/></svg>下载数据</a>
     <a href="https://github.com/zhengkai/ipset/blob/master/README.md#worker-api"><svg class="icon" aria-hidden="true"><use href="./icons.svg#book"/></svg>API 文档</a>
-    <a href="https://github.com/zhengkai/ipset"><svg class="icon" aria-hidden="true"><use href="./icons.svg#brand-github"/></svg>GitHub</a>
+    <a href="https://github.com/zhengkai/ipset/tree/master"><svg class="icon" aria-hidden="true"><use href="./icons.svg#brand-github"/></svg>源码</a>
   </nav></header>
   <main>
     <div class="intro">
       <div class="eyebrow">IP ADDRESS LOOKUP</div>
       <h1>IP 归属查询</h1>
-      <p>查看 IP 地址的登记国家或地区、运营商和云服务商。</p>
+      <p>查询 IPv4 或 IPv6 的登记国家或地区、ASN、运营商和云服务商。</p>
     </div>
     <section class="panel" aria-label="查询">
       <form data-worker="https://ipset.9farm.com/">
@@ -90,14 +90,18 @@
       <div class="metrics">
         <div>IPv4 地址段<strong id="ipv4">—</strong></div>
         <div>IPv6 地址段<strong id="ipv6">—</strong></div>
-        <div>可下载的 IP 列表<strong id="list-count">—</strong></div>
+        <div>厂商与运营商列表<strong id="list-count">—</strong></div>
       </div>
-      <p>数据每日更新。登记地可能与实际使用地不同，XX 表示登记地未知。</p>
+      <p>每天检查更新。登记地可能与实际使用地不同，XX 表示登记地未知。</p>
     </section>
     <section class="downloads" id="providers" aria-labelledby="providers-title">
       <div class="row">
-        <h2 id="providers-title">厂商与运营商 IP 列表</h2>
-        <a class="bundle" href="./providers/ipset-providers.zip" download><svg class="icon" aria-hidden="true"><use href="./icons.svg#file-zip"/></svg>全部下载 · ZIP</a>
+        <h2 id="providers-title">数据下载</h2>
+        <a href="https://github.com/zhengkai/ipset#按用途下载">国家和地区网段、ASN、JSON 和 MMDB<svg class="icon" aria-hidden="true"><use href="./icons.svg#arrow-up-right"/></svg></a>
+      </div>
+      <div class="row">
+        <h3>厂商与运营商 IP 列表</h3>
+        <a class="bundle" href="./providers/ipset-providers.zip" download><svg class="icon" aria-hidden="true"><use href="./icons.svg#file-zip"/></svg>打包下载 · ZIP</a>
       </div>
       <p>每行一个网段（CIDR）。同一 IP 可能出现在多份列表中。</p>
       <ul>
@@ -185,7 +189,6 @@
           <a href="./providers/chinabtn.txt" download aria-label="下载 CHINABTN TXT"><svg class="icon" aria-hidden="true"><use href="./icons.svg#download"/></svg>下载 TXT</a>
         </li>
       </ul>
-      <a href="https://github.com/zhengkai/ipset/tree/data">按国家或地区下载网段及其他数据<svg class="icon" aria-hidden="true"><use href="./icons.svg#arrow-up-right"/></svg></a>
     </section>
   </main>
 </body>
