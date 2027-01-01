@@ -33,6 +33,12 @@ export function handler(v4, v6, providers) {
   const lookup = (ip, words) => answer(ip, words, words.length === 1 ? v4 : v6, providers)
   return request => {
     const url = new URL(request.url)
+    if (url.pathname === "/web" || url.pathname === "/web/") {
+      if (request.method !== "GET" && request.method !== "HEAD") {
+        return Response.json({error:"Unsupported method"}, {status:405, headers:{...headers, Allow:"GET, HEAD"}})
+      }
+      return new Response(null, {status:302, headers:{...headers, Location:"https://zhengkai.github.io/ipset/"}})
+    }
     if (url.pathname !== "/") return error(404, "Not found")
     if (request.method === "POST") return batch(request, lookup)
     const allow = "GET, POST, OPTIONS"

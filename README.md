@@ -35,6 +35,8 @@
 
 [在线示例](https://ipset.9farm.com/?ip=8.8.8.8)
 
+在浏览器打开 [ipset.9farm.com/web](https://ipset.9farm.com/web) 即可进入查询页。`GET` 和 `HEAD` 访问 `/web` 或 `/web/` 会收到 302 跳转，查询参数不会转发。
+
 ```bash
 base=https://ipset.9farm.com
 curl "$base/?ip=8.8.8.8"
@@ -114,6 +116,8 @@ curl "$base/" -H 'Content-Type: application/json' -d '{"ips":["8.8.8.8","18.192.
 ## 构建与验证
 
 需要 Go 1.27、Bash、gzip、curl、Git、jq、Node.js 24+ 和 ShellCheck。Go 程序只使用标准库。Worker 和 Pages 没有第三方运行时依赖。GitHub Actions 和装有 google-chrome 的本地环境还会检查桌面与窄屏布局。
+
+页面操作图标取自 [Tabler Icons v3.34.1](https://github.com/tabler/tabler-icons/tree/v3.34.1/icons/outline)，所选 SVG 与 MIT 许可一同保存在 [web/icons.svg](web/icons.svg)，随网站发布。
 
 ```bash
 test/check.sh                  # 合成快照、查询测试及本地 Git 发布演练

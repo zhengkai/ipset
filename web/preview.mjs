@@ -20,14 +20,19 @@ function highlight(code, json) {
   code.replaceChildren(...parts)
 }
 
-function copyButton(button, label, text) {
-  button.textContent = label
-  button.onclick = async () => {
+export function copyLabel(button, label, done = false) {
+  button.querySelector("span").textContent = label
+  button.querySelector("use").setAttribute("href", "./icons.svg#" + (done ? "check" : "copy"))
+}
+
+export function copyButton(button, label, text) {
+  copyLabel(button, label)
+  button.onclick = async function copy() {
     try {
       await navigator.clipboard.writeText(text)
-      button.textContent = "已复制"
+      if (button.onclick === copy) copyLabel(button, "已复制", true)
     } catch {
-      button.textContent = "请手动复制"
+      if (button.onclick === copy) copyLabel(button, "请手动复制")
     }
   }
 }

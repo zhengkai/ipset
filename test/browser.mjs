@@ -35,7 +35,7 @@ try {
     "--headless", "--disable-gpu", "--virtual-time-budget=10000", "--dump-dom", url
   ], {timeout:30000})
   if (!stdout.includes("<output>Passed</output>")) throw new Error(stdout.slice(0,500))
-  console.log("Chrome single, batch, local-only and layout checks passed at 375px and 1280px")
+  console.log("Chrome query, icon and layout checks passed at 320px, 375px and 1280px")
 } finally {
   server.close()
 }

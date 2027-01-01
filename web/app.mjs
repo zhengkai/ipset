@@ -1,5 +1,5 @@
 import {query, visitor} from "./query.mjs"
-import {clearPreview, showPreview} from "./preview.mjs"
+import {clearPreview, copyButton, copyLabel, showPreview} from "./preview.mjs"
 
 const $ = selector => document.querySelector(selector)
 const input = $("#ip"), area = $("textarea")
@@ -43,7 +43,7 @@ function cancelQuery() {
   updateButton()
   setLoading(false)
   $("#result-title").textContent = "上次结果"
-  $("#copy").textContent = "复制结果"
+  copyLabel($("#copy"), "复制结果")
 }
 
 function mode(batch) {
@@ -129,14 +129,7 @@ function render(addresses, answers, title) {
   result.hidden = false
   clearPreview()
   showPreview(answers, field === area, $("form").dataset.worker)
-  $("#copy").onclick = async () => {
-    try {
-      await navigator.clipboard.writeText(rows.map(row => row.join("\t")).join("\n"))
-      $("#copy").textContent = "已复制"
-    } catch {
-      $("#copy").textContent = "请手动复制表格"
-    }
-  }
+  copyButton($("#copy"), "复制结果", rows.map(row => row.join("\t")).join("\n"))
 }
 
 // The no-parameter response already contains a complete result. Don't load

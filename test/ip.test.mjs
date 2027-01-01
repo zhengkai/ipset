@@ -46,6 +46,21 @@ test("lookup includes both bounds and excludes gaps", () => {
   assert.throws(() => openIndex(new ArrayBuffer(12), 4))
 })
 
+test("Worker redirects /web to the public query page", () => {
+  const fetch = handler(v4, v6, () => null)
+  const call = (path, method) => fetch(new Request("https://localhost" + path, {method}))
+  for (const path of ["/web", "/web/", "/web?ip=8.8.8.8"]) {
+    for (const method of ["GET", "HEAD"]) {
+      const response = call(path, method)
+      assert.equal(response.status, 302)
+      assert.equal(response.headers.get("location"), "https://zhengkai.github.io/ipset/")
+      assert.equal(response.headers.get("cache-control"), "no-store")
+    }
+  }
+  assert.equal(call("/web", "POST").status, 405)
+  assert.equal(call("/web/other", "GET").status, 404)
+})
+
 test("Worker contract", async () => {
   const fetch = handler(v4, v6, () => null)
   const call = (path, options) => fetch(new Request("https://localhost/" + path, options))

@@ -38,6 +38,11 @@ try {
   while (get("#result").hidden) await new Promise(resolve => setTimeout(resolve, 20))
   check(!button.disabled && get("#ip").value === "2001:db8:1::1", "Missing visitor address")
   check(JSON.parse(get("#json").textContent).ip === get("#ip").value, "Missing visitor details")
+  Object.defineProperty(win.navigator, "clipboard", {value:{writeText: async () => {}}})
+  for (const id of ["#copy", "#copy-curl", "#copy-json"]) {
+    await get(id).onclick()
+    check(get(id + " use").getAttribute("href") === "./icons.svg#check", "Missing check icon " + id)
+  }
   check(!win.performance.getEntriesByType("resource").some(r => r.name.endsWith(".bin")),
     "Visitor lookup fetched an index")
   const enabledColor = win.getComputedStyle(button).backgroundColor
@@ -48,6 +53,7 @@ try {
   check(button.disabled, "Whitespace enabled search")
   get("#local-only").click()
   const single = await submit("#ip", "192.0.2.1")
+  check(get("#copy use").getAttribute("href") === "./icons.svg#copy", "Stale check icon")
   check(single[0][3].includes("OpenAI"), "Missing OpenAI label")
   check(get("#curl").textContent.includes("?ip=192.0.2.1"), "Incorrect GET command")
   check(get("#json .json-key") && get("#json .json-string"), "JSON highlighting missing")
@@ -100,11 +106,16 @@ try {
     const response = await nativeFetch(link.href)
     check(response.ok && (await response.arrayBuffer()).byteLength > 0, "Missing file " + link.href)
   }
-  for (const width of [375, 1280]) {
+  for (const width of [320, 375, 1280]) {
     frame.width = width
     const root = page.documentElement
     check(root.scrollWidth <= root.clientWidth, "Horizontal overflow at " + width)
     check(get("table").offsetWidth > 0, "Table not visible")
+    for (const svg of page.querySelectorAll("svg.icon")) {
+      if (!svg.getClientRects().length) continue
+      check(svg.getBBox().width > 0 && svg.getAttribute("aria-hidden") === "true",
+        "Missing or unlabeled icon " + svg.outerHTML)
+    }
     for (const link of downloads) {
       const rect = link.getBoundingClientRect()
       check(rect.width > 0 && rect.left >= 0 && rect.right <= root.clientWidth, "Download outside viewport")

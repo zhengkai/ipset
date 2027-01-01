@@ -65,3 +65,4 @@ data 目录，只保留最后结果，1 个 commit
 - 中国运营商和科研网使用 plugins/ris/china.go 中逐项核对过 APNIC 登记的 ASN。路由匹配结果与已消除冲突的 CN 登记区间取交集，写入独立的 isp 字段，与 provider 共存。TXT 文件名使用 isp.id。不能从路由来源推断实际位置或终端套餐。
 - Pages 面向普通访客，文案简短说明查询、隐私和下载用途。部署平台、加载机制和数据处理细节留在 README，查询页保留仅本地查询提示、API 示例和官方来源链接。
 - Pages 打开时默认请求一次无参数 API，展示访客公网 IP，直接使用返回的归属信息。自动展示不加载本地索引，手动输入、切换模式或启用仅本地查询后不能回填迟到的结果。单查和批量输入为空或全空白时禁用并灰显查询按钮。
+- Pages 操作图标从 Tabler Icons 官方仓库选取 SVG，沿用 web/icons.svg 中的本地 symbol 和许可信息，图标跟随文字颜色。Worker 的 /web 和 /web/ 固定跳转到 https://zhengkai.github.io/ipset/ 。

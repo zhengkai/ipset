@@ -8,6 +8,7 @@ function element() {
   return {
     value: "", children: [],
     focus() {},
+    querySelector(selector) { return this[selector] ??= element() },
     setAttribute(key, value) { this[key] = value },
     replaceChildren(...children) {
       this.children = children
@@ -80,6 +81,8 @@ assert.equal(get("#curl").textContent, "curl -sS 'https://ipset.9farm.com/?ip=10
 assert.deepEqual(JSON.parse(get("#json").textContent), await worker(new Request(requests[0].url)).json())
 await get("#copy-curl").onclick()
 assert.equal(copied, get("#curl").textContent)
+assert.equal(get("#copy-curl").use.href, "./icons.svg#check")
+assert.equal(get("#copy-curl").span.textContent, "已复制")
 await get("#copy-json").onclick()
 assert.equal(copied, get("#json").textContent)
 assert.deepEqual(files, ["./manifest.json", "./ipv4.bin", "./provider.bin"])
@@ -87,6 +90,7 @@ get("#batch").onclick()
 get("textarea").value = "10.0.1.4 10.0.1.12 10.0.1.16 10.0.1.4 invalid"
 await submit()
 assert.deepEqual(await requests[1].json(), {ips:["10.0.1.4","10.0.1.12","10.0.1.16"]})
+assert.equal(get("#copy-curl").use.href, "./icons.svg#copy")
 const body = get("#curl").textContent.split(" -d '")[1].slice(0,-1)
 assert.deepEqual(JSON.parse(body), {ips:["10.0.1.4","10.0.1.12","10.0.1.16","10.0.1.4"]})
 assert.deepEqual(JSON.parse(get("#json").textContent),
@@ -160,6 +164,7 @@ assert.equal(networks.at(-1).isp.asn, 45576)
 const ispResponse = await worker(new Request(endpoint, {method:"POST",body:JSON.stringify({ips})}))
 assert.deepEqual(networks, (await ispResponse.json()).results)
 await get("#copy").onclick()
+assert.equal(get("#copy").use.href, "./icons.svg#check")
 assert.match(copied, /China Unicom · AS4837, AS9929/)
 assert.doesNotMatch(copied, /RIPE RIS/)
 
