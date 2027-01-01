@@ -79,6 +79,8 @@ assert.equal(visitors.length, 1)
 assert.equal(visitors[0].credentials, "omit")
 assert.equal(visitors[0].referrerPolicy, "no-referrer")
 assert.equal(get("#ip").value, "10.0.1.3")
+assert.equal(get("#visitor-ip").textContent, "10.0.1.3")
+assert.equal(get("#visitor-ip").hidden, false)
 assert.equal(get("#lookup").disabled, false)
 assert.equal(JSON.parse(get("#json").textContent).provider, "aws")
 assert.equal(get("#result-title").textContent, "我的公网 IP")
@@ -209,6 +211,11 @@ legacy.answers[2].isp.asn = 4134
 legacy.answers[3].isp.asns = [4837,9929]
 storage.set("ipset.lastQuery.v1", JSON.stringify(legacy))
 await import("../web/app.mjs?legacy-isp")
+await new Promise(resolve => setImmediate(resolve))
+assert.equal(visitors.length, 2)
+assert.equal(visitors[1].url, endpoint)
+assert.equal(visitors[1].method, "GET")
+assert.equal(get("#result-title").textContent, "上次结果")
 assert.deepEqual(JSON.parse(get("#json").textContent).results, networks)
 assert.equal(rows()[2][3], "电信 · AS4134")
 assert.equal(rows()[3][3], "联通 · AS4837, AS9929")
@@ -274,8 +281,7 @@ assert.deepEqual(JSON.parse(get("#json").textContent), escaped)
 for (const type of ["key","string","literal","number"]) {
   assert.ok(get("#json").children.some(el => el.className === "json-" + type))
 }
-// A delayed visitor response must not refill a field after the user edited
-// and then erased it, even if a fetch implementation ignores cancellation.
+// A delayed visitor response only adds the example after an edit.
 get("#single").onclick()
 get("#clear").onclick()
 storage.set("ipset.lastQuery.v1", "{")
@@ -289,6 +295,7 @@ get("#ip").value = ""
 get("form").oninput()
 finish(Response.json({ip:"1.2.3.4", country:"US"}))
 await new Promise(resolve => setImmediate(resolve))
+assert.equal(get("#visitor-ip").textContent, "1.2.3.4")
 assert.equal(get("#ip").value, "")
 assert.equal(get("#lookup").disabled, true)
 assert.equal(get("#result").hidden, true)

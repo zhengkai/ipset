@@ -35,7 +35,13 @@
           <textarea aria-label="批量 IP 地址" placeholder="最多 1,000 个地址，用换行、空格或逗号分隔" rows="5" spellcheck="false" hidden></textarea>
           <button type="submit" id="lookup" disabled><svg class="icon" aria-hidden="true"><use href="./icons.svg#search"/></svg>查询</button>
         </div>
-        <div class="examples">试一试<button type="button">8.8.8.8</button><button type="button">18.192.0.1</button><button type="button">2606:4700::1</button><button type="button">101.6.6.6</button></div>
+        <div class="examples">试一试
+          <button type="button">8.8.8.8</button>
+          <button type="button">18.192.0.1</button>
+          <button type="button">2606:4700::1</button>
+          <button type="button">101.6.6.6</button>
+          <button type="button" id="visitor-ip" title="我的公网 IP" hidden></button>
+        </div>
       </form>
       <noscript>请启用 JavaScript 后再查询。</noscript>
       <div class="feedback"><div id="message" role="status"></div></div>

@@ -186,13 +186,13 @@ function render(addresses, answers, title) {
 
 // The no-parameter response already contains a complete result. Don't load
 // indexes or send the detected address back in a second request.
-async function showVisitor() {
+async function showVisitor(autofill) {
   const endpoint = $("form").dataset.worker
-  if (!endpoint || input.value) return
+  if (!endpoint) return
+  const initialRevision = revision
   const controller = new AbortController()
-  active = controller
   const timeout = setTimeout(() => controller.abort(), 8000)
-  input.placeholder = "正在获取公网 IP…"
+  if (autofill) input.placeholder = "正在获取公网 IP…"
   let row
   try {
     row = await visitor(endpoint, controller.signal)
@@ -203,16 +203,19 @@ async function showVisitor() {
     clearTimeout(timeout)
     input.placeholder = placeholder
   }
-  if (controller.signal.aborted || input.value) return
+  if (controller.signal.aborted) return
+  const example = $("#visitor-ip")
+  example.textContent = row.ip
+  example.hidden = false
+  if (!autofill || revision !== initialRevision || input.value) return
   input.value = row.ip
   updateButton()
   render([row.ip], [row], "我的公网 IP")
 }
 
-if (!restoreQuery()) {
-  updateButton()
-  showVisitor()
-}
+const restored = restoreQuery()
+if (!restored) updateButton()
+showVisitor(!restored && !input.value)
 
 fetch("./manifest.json").then(r => r.json()).then(data => {
   if (data.legacy) $("#providers").hidden = true

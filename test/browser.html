@@ -41,19 +41,23 @@ async function checkReopen(field) {
   document.body.append(reopened)
   await ready
   const find = selector => reopened.contentDocument.querySelector(selector)
+  while (find("#visitor-ip").hidden) await new Promise(resolve => setTimeout(resolve, 20))
+  check(find(".examples button:last-child").textContent === "2001:db8:1::1", "Missing current IP after restore")
   check(!find(field).hidden && find(field).value === get(field).value, "Lost query input or mode")
   check(!find("#lookup").disabled && find("#result-title").textContent === "上次结果", "Missing saved result")
   for (const selector of ["tbody", "#curl", "#json"]) {
     check(find(selector).textContent === get(selector).textContent, "Lost " + selector)
   }
   const requests = reopened.contentWindow.performance.getEntriesByType("resource")
-  check(!requests.some(r => /visitor\.json|\.bin/.test(r.name)), "Restoring sent a new query")
+  check(!requests.some(r => /visitor\.json\?|\.bin/.test(r.name)), "Restoring sent a saved IP or loaded an index")
   reopened.remove()
 }
 try {
   const button = get("#lookup")
   while (get("#result").hidden) await new Promise(resolve => setTimeout(resolve, 20))
   check(!button.disabled && get("#ip").value === "2001:db8:1::1", "Missing visitor address")
+  const visitor = get(".examples button:last-child")
+  check(visitor.offsetWidth > 0 && visitor.textContent === get("#ip").value, "Visitor example missing")
   check(JSON.parse(get("#json").textContent).ip === get("#ip").value, "Missing visitor details")
   Object.defineProperty(win.navigator, "clipboard", {value:{writeText: async () => {}}})
   for (const id of ["#copy", "#copy-curl", "#copy-json"]) {
@@ -106,6 +110,15 @@ try {
   check(get("#json .json-number") && get("#json .json-literal"), "Missing JSON token types")
   await checkReopen("textarea")
   check(sent === 2, "Expected one remote attempt per cold address family")
+  const batchText = get("textarea").value
+  visitor.click()
+  check(get("textarea").value === batchText + "\n" + visitor.textContent, "Visitor example replaced batch")
+  get("#single").click()
+  visitor.click()
+  while (get("#result").getAttribute("aria-busy") === "true") await new Promise(resolve => setTimeout(resolve, 20))
+  check(get("#ip").value === visitor.textContent && JSON.parse(get("#json").textContent).ip === visitor.textContent,
+    "Visitor example did not run single query")
+  get("#batch").click()
   const downloads = [...page.querySelectorAll("#providers a[download]")]
   check(downloads.length === 16, "Expected fifteen files and one ZIP")
   check(get("#list-count").textContent === "15", "Wrong download count")
@@ -126,6 +139,7 @@ try {
     const response = await nativeFetch(link.href)
     check(response.ok && (await response.arrayBuffer()).byteLength > 0, "Missing file " + link.href)
   }
+  visitor.textContent = "2001:0db8:1111:2222:3333:4444:5555:6666"
   for (const width of [320, 375, 1280]) {
     frame.width = width
     const root = page.documentElement
