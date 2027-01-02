@@ -1,0 +1,107 @@
+{
+  "asn": {
+    "asn4": {
+      "bytes": 7062462,
+      "boundaries": 543444,
+      "records": 80704
+    },
+    "asn6": {
+      "bytes": 4773744,
+      "boundaries": 171655,
+      "records": 38313
+    }
+  },
+  "ipv4": {
+    "ranges": 144648,
+    "countries": 239,
+    "prefixes": 180622,
+    "bytes": 914792,
+    "keyBytes": 4,
+    "conflicts": 0
+  },
+  "ipv6": {
+    "ranges": 69658,
+    "countries": 232,
+    "prefixes": 70143,
+    "bytes": 1378978,
+    "keyBytes": 8,
+    "conflicts": 0
+  },
+  "legacy": false,
+  "providers": {
+    "entries": {
+      "aws": 18039,
+      "cloudflare": 22,
+      "google": 1317,
+      "microsoft": 100978,
+      "openai": 423,
+      "ris": 105471
+    },
+    "lists": {
+      "alibaba": {
+        "ipv4": 709,
+        "ipv6": 98
+      },
+      "aws": {
+        "ipv4": 1772,
+        "ipv6": 2383
+      },
+      "cernet": {
+        "ipv4": 244,
+        "ipv6": 813
+      },
+      "china-mobile": {
+        "ipv4": 433,
+        "ipv6": 326
+      },
+      "china-telecom": {
+        "ipv4": 8803,
+        "ipv6": 2657
+      },
+      "china-tietong": {
+        "ipv4": 96,
+        "ipv6": 0
+      },
+      "china-unicom": {
+        "ipv4": 1370,
+        "ipv6": 749
+      },
+      "chinabtn": {
+        "ipv4": 5,
+        "ipv6": 4
+      },
+      "cloudflare": {
+        "ipv4": 15,
+        "ipv6": 7
+      },
+      "cstnet": {
+        "ipv4": 21,
+        "ipv6": 106
+      },
+      "google": {
+        "ipv4": 132,
+        "ipv6": 16
+      },
+      "microsoft": {
+        "ipv4": 963,
+        "ipv6": 1328
+      },
+      "netflix": {
+        "ipv4": 105,
+        "ipv6": 548
+      },
+      "openai": {
+        "ipv4": 382,
+        "ipv6": 0
+      },
+      "tencent": {
+        "ipv4": 457,
+        "ipv6": 16
+      }
+    },
+    "bytes": 1812501,
+    "ipv4Boundaries": 79873,
+    "ipv6Boundaries": 30748
+  },
+  "updated": "2027-01-02T05:41:34Z"
+}
