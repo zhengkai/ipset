@@ -192,7 +192,16 @@ async function showVisitor(autofill) {
   const initialRevision = revision
   const controller = new AbortController()
   const timeout = setTimeout(() => controller.abort(), 8000)
-  if (autofill) input.placeholder = "正在获取公网 IP…"
+  // A keydown can precede input or leave the field empty. Keep the example
+  // request running without canceling any manual query.
+  function stopAutofill() {
+    autofill = false
+    input.placeholder = placeholder
+  }
+  if (autofill) {
+    input.placeholder = "正在获取公网 IP…"
+    input.addEventListener("keydown", stopAutofill, {once:true})
+  }
   let row
   try {
     row = await visitor(endpoint, controller.signal)
@@ -201,6 +210,7 @@ async function showVisitor(autofill) {
     return
   } finally {
     clearTimeout(timeout)
+    input.removeEventListener("keydown", stopAutofill)
     input.placeholder = placeholder
   }
   if (controller.signal.aborted) return

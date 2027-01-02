@@ -5,7 +5,7 @@ import {readFileSync} from "node:fs"
 const html = readFileSync("web/index.html", "utf8")
 const elements = new Map()
 function element() {
-  return {
+  return Object.assign(new EventTarget(), {
     value: "", children: [],
     focus() {},
     querySelector(selector) { return this[selector] ??= element() },
@@ -16,7 +16,7 @@ function element() {
     },
     insertRow() { const row = element(); this.children.push(row); return row },
     insertCell() { return this.insertRow() },
-  }
+  })
 }
 function get(key) {
   assert.ok(html.includes(key.startsWith("#") ? `id="${key.slice(1)}"` : "<" + key), key)
@@ -288,6 +288,20 @@ storage.set("ipset.lastQuery.v1", "{")
 let finish
 globalThis.fetch = (path, options) => String(path) === endpoint
   ? new Promise(resolve => { finish = resolve }) : network(path, options)
+// A key such as Shift never fires input, but must still stop autofill.
+const placeholder = get("#ip").placeholder
+await import("../web/app.mjs?keydown")
+assert.notEqual(get("#ip").placeholder, placeholder)
+get("#ip").dispatchEvent(new Event("keydown"))
+assert.equal(get("#ip").placeholder, placeholder)
+finish(Response.json({ip:"192.0.2.9", country:"XX"}))
+await new Promise(resolve => setImmediate(resolve))
+assert.equal(get("#visitor-ip").textContent, "192.0.2.9")
+assert.equal(get("#ip").value, "")
+assert.equal(get("#lookup").disabled, true)
+assert.equal(get("#result").hidden, true)
+assert.equal(storage.size, 0)
+
 await import("../web/app.mjs?delayed")
 get("#ip").value = "8.8.8.8"
 get("form").oninput()
