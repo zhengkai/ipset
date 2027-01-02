@@ -5,7 +5,6 @@ package ris
 import (
 	"bufio"
 	"bytes"
-	"compress/gzip"
 	"fmt"
 	"net/netip"
 	"slices"
@@ -26,7 +25,7 @@ const base = "https://www.ris.ripe.net/dumps/riswhoisdump."
 var Plugin = provider.Plugin{
 	Name: "ris",
 	Sources: map[string]string{
-		"IPv4.gz": base + "IPv4.gz", "IPv6.gz": base + "IPv6.gz",
+		"IPv4": base + "IPv4.gz", "IPv6": base + "IPv6.gz",
 		"asn.txt": "https://ftp.ripe.net/ripe/asnames/asn.txt",
 	},
 	Parse: parse, Match: match,
@@ -37,8 +36,8 @@ func parse(files map[string][]byte) ([]provider.Entry, error) {
 		return nil, err
 	}
 	var rows []provider.Entry
-	for _, file := range []string{"IPv4.gz", "IPv6.gz"} {
-		routes, err := readDump(files[file], file == "IPv4.gz")
+	for _, file := range []string{"IPv4", "IPv6"} {
+		routes, err := readDump(files[file], file == "IPv4")
 		if err != nil {
 			return nil, fmt.Errorf("%s: %w", file, err)
 		}
@@ -77,11 +76,6 @@ func readDump(data []byte, v4 bool) ([]provider.Entry, error) {
 // Walk visits each non-default prefix, less specific first at equal addresses.
 // Empty or ambiguous origins mask parent routes. The slice is reused.
 func Walk(data []byte, v4 bool, visit func(netip.Prefix, []uint32)) error {
-	in, err := gzip.NewReader(bytes.NewReader(data))
-	if err != nil {
-		return err
-	}
-	defer in.Close()
 	var current netip.Prefix
 	var origins []uint32
 	var ended bool
@@ -91,7 +85,7 @@ func Walk(data []byte, v4 bool, visit func(netip.Prefix, []uint32)) error {
 			visit(current, slices.Compact(origins))
 		}
 	}
-	scanner := bufio.NewScanner(in)
+	scanner := bufio.NewScanner(bytes.NewReader(data))
 	for scanner.Scan() {
 		line := scanner.Text()
 		if line == "% End of dump" {

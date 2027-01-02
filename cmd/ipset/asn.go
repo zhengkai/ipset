@@ -34,7 +34,7 @@ func writeASNs(raw, dir string, legacy bool) (map[string]asnStats, error) {
 		var dump []byte
 		var err error
 		if !legacy {
-			dump, err = os.ReadFile(filepath.Join(raw, "ris", fmt.Sprintf("IPv%d.gz", family)))
+			dump, err = ris.Plugin.ReadSource(filepath.Join(raw, "ris"), fmt.Sprintf("IPv%d", family))
 			if err != nil {
 				return nil, err
 			}

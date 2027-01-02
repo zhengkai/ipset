@@ -49,6 +49,8 @@ git -C ipset-data pull --rebase
 
 [raw 分支](https://github.com/zhengkai/ipset/tree/raw) 保存 AFRINIC、APNIC、ARIN、LACNIC 和 RIPE NCC 的原始文本。各来源 URL 见 [下载脚本](scripts/download.sh)。厂商和路由快照保存在同一分支的 `aws/`、`google/`、`cloudflare/`、`microsoft/`、`openai/` 和 `ris/` 子目录。分发或使用前请了解各数据源的使用条款。
 
+RIS 路由表解压后按原文保存为 `ris/IPv4` 和 `ris/IPv6`。在 `raw` 分支运行 `git diff HEAD^ HEAD -- ris/IPv4` 可逐行比较最近两次快照的 IPv4 路由。
+
 编译器检查各文件的 IPv4 和 IPv6 汇总行及记录数。IPv4 按起点和数量确定区间，IPv6 按前缀长度确定区间。合并相邻同归属地址后切分成精确 CIDR。未分配、保留或登记地冲突的部分不写入分国列表和 MMDB，查询时返回 XX。
 
 ## Worker API

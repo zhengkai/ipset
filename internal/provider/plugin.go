@@ -4,8 +4,6 @@ package provider
 import (
 	"fmt"
 	"net/netip"
-	"os"
-	"path/filepath"
 	"slices"
 )
 
@@ -33,7 +31,7 @@ type Entry struct {
 func (p Plugin) Read(dir string) ([]Entry, error) {
 	files := make(map[string][]byte)
 	for name := range p.Sources {
-		b, err := os.ReadFile(filepath.Join(dir, name))
+		b, err := p.ReadSource(dir, name)
 		if err != nil {
 			return nil, err
 		}

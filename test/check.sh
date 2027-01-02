@@ -9,7 +9,6 @@ test/publish.sh
 stage=$(mktemp -d)
 trap 'rm -rf "$stage"' EXIT
 cp -R test/fixtures "$stage/raw"
-gzip -n "$stage/raw/ris/IPv4" "$stage/raw/ris/IPv6"
 i=0
 for name in afrinic apnic arin lacnic ripencc; do
   i=$((i+1))
@@ -25,9 +24,11 @@ $name|CN|ipv6|2001:db8:${i}0::|48|20261231|allocated
 RAW
 done
 go run ./cmd/ipset -raw "$stage/raw" -out "$stage/data" -epoch 1700000000
-# Unchanged queries must not advance the manifest or MMDB clock.
+# Old gzip snapshots must produce identical data and keep the previous clock.
+gzip -n "$stage/raw/ris/IPv4" "$stage/raw/ris/IPv6"
 go run ./cmd/ipset -raw "$stage/raw" -out "$stage/same" -previous "$stage/data" -epoch 1800000000
 diff -qr "$stage/data" "$stage/same"
+gzip -d "$stage/raw/ris/IPv4.gz" "$stage/raw/ris/IPv6.gz"
 # Change a provider label without changing prefix counts or the file size.
 sed -i 's/us-east-1/us-west-1/g' "$stage/raw/aws/ip-ranges.json"
 go run ./cmd/ipset -raw "$stage/raw" -out "$stage/changed" -previous "$stage/data" -epoch 1800000000

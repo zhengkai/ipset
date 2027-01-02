@@ -1,10 +1,6 @@
 package ris
 
-import (
-	"bytes"
-	"compress/gzip"
-	"testing"
-)
+import "testing"
 
 func TestInvalidDump(t *testing.T) {
 	for _, dump := range []string{
@@ -13,15 +9,7 @@ func TestInvalidDump(t *testing.T) {
 		"2906\t192.0.2.0/24\t2\n% End of dump\n",
 		"2906\t2001:db8::/48\t30\n% End of dump\n",
 	} {
-		var b bytes.Buffer
-		w := gzip.NewWriter(&b)
-		if _, err := w.Write([]byte(dump)); err != nil {
-			t.Fatal(err)
-		}
-		if err := w.Close(); err != nil {
-			t.Fatal(err)
-		}
-		if _, err := readDump(b.Bytes(), true); err == nil {
+		if _, err := readDump([]byte(dump), true); err == nil {
 			t.Errorf("accepted %q", dump)
 		}
 	}
