@@ -61,6 +61,24 @@ test("Worker redirects /web to the public query page", () => {
   assert.equal(call("/web/other", "GET").status, 404)
 })
 
+test("path IP and query IP use the same lookup", async () => {
+  const fetch = handler(v4, v6, () => null, () => null, () => null)
+  const call = (path, method = "GET") => fetch(new Request("https://localhost/" + path,
+    {method, headers:{"CF-Connecting-IP":"1.1.1.1"}}))
+  for (const ip of ["8.8.8.8", "2001:db8::1", "2001%3Adb8%3A%3A1", "::ffff:8.8.8.8", "10.0.0.1"]) {
+    const response = call("ip=" + ip)
+    assert.equal(response.status, 200)
+    assert.deepEqual(await response.json(), await call("?ip=" + ip).json())
+  }
+  assert.equal(await call("ip=8.8.8.8?format=text").text(), "US")
+  for (const path of ["ip=", "ip=bad", "ip=%", "ip=8.8.8.8?ip=::", "ip=::?format=bad"]) {
+    assert.equal(call(path).status, 400, path)
+  }
+  assert.equal(call("ip=8.8.8.8/other").status, 404)
+  assert.equal(call("ip=8.8.8.8", "OPTIONS").headers.get("Access-Control-Allow-Methods"), "GET, OPTIONS")
+  assert.equal(call("ip=8.8.8.8", "POST").status, 405)
+})
+
 test("Worker contract", async () => {
   const fetch = handler(v4, v6, () => null, () => null, () => null)
   const call = (path, options) => fetch(new Request("https://localhost/" + path, options))

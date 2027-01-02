@@ -10,7 +10,7 @@ const types = {".html":"text/html", ".css":"text/css", ".svg":"image/svg+xml",
   ".txt":"text/plain", ".zip":"application/zip"}
 const server = createServer((req, res) => {
   const path = req.url
-  if (path === "/visitor.json") {
+  if (path === "/") {
     res.writeHead(200, {"Content-Type":types[".json"]})
     return res.end(JSON.stringify({ip:"2001:db8:1::1", country:"US"}))
   }
@@ -20,7 +20,7 @@ const server = createServer((req, res) => {
     let data = readFileSync(dir + (path.endsWith(".bin") ? "/bin" : "") + path)
     if (path === "/index.html") {
       data = data.toString().replace('data-worker="https://ipset.9farm.com/"',
-        'data-worker="http://127.0.0.1:' + server.address().port + '/visitor.json"')
+        'data-worker="http://127.0.0.1:' + server.address().port + '/"')
     }
     res.writeHead(200, {"Content-Type":types[extname(path)], "Content-Security-Policy":"connect-src 'self'"})
     res.end(data)

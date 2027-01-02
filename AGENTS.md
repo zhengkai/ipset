@@ -73,3 +73,4 @@ data 目录，只保留最后结果，1 个 commit
 - data 分支五份二进制索引放在 bin/，同名 JSON 数组放在根目录，每项 start、end 均包含在区间内。下载 JSON 只随 data 发布，Worker 从 bin/ 导入索引，Pages 继续在网站根目录提供原有 .bin 路径。仅下载 JSON 变化不触发这两项部署。
 - data 分支根目录的 README.md 源文件在 master 的 data/README.md。修改下载路径或格式时同步更新，构建脚本随快照复制该文件，修改说明时复用已发布的 raw。
 - 面向读者的克隆命令默认获取 data，保留 --single-branch，获取源码时才显式指定 master。Pages 顶部的 GitHub 链接指向仓库首页，保留 GitHub 字样，API 文档链接指向 master，数据下载入口指向仓库首页的下载说明。
+- Worker 单查同时支持 `/ip=<地址>` 和 `/?ip=<地址>`，两者校验与响应一致。Pages 单查 curl 示例和 API 示例链接优先使用路径形式，IPv4、IPv6 均可在 Bash 和 zsh 中免引号使用。

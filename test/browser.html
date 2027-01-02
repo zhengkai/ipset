@@ -18,7 +18,7 @@ let sent = 0
 win.fetch = (url, options) => {
   const target = new URL(url, win.location)
   if (target.origin !== location.origin) throw new Error("Unexpected external query")
-  if (target.pathname === "/visitor.json") {
+  if (target.pathname === "/") {
     sent++
     throw new Error("Simulated API outage")
   }
@@ -49,7 +49,7 @@ async function checkReopen(field) {
     check(find(selector).textContent === get(selector).textContent, "Lost " + selector)
   }
   const requests = reopened.contentWindow.performance.getEntriesByType("resource")
-  check(!requests.some(r => /visitor\.json\?|\.bin/.test(r.name)), "Restoring sent a saved IP or loaded an index")
+  check(!requests.some(r => /[?/]ip=|\.bin/.test(r.name)), "Restoring sent a saved IP or loaded an index")
   reopened.remove()
 }
 try {
@@ -76,7 +76,7 @@ try {
   const single = await submit("#ip", "192.0.2.1")
   check(get("#copy use").getAttribute("href") === "./icons.svg#copy", "Stale check icon")
   check(single[0][3].includes("OpenAI"), "Missing OpenAI label")
-  check(get("#curl").textContent.includes("?ip=192.0.2.1"), "Incorrect GET command")
+  check(get("#curl").textContent === "curl -sS " + location.origin + "/ip=192.0.2.1", "Incorrect GET command")
   check(get("#json .json-key") && get("#json .json-string"), "JSON highlighting missing")
   check(JSON.parse(get("#json").textContent).provider === "microsoft", "Incorrect single JSON")
   await checkReopen("#ip")

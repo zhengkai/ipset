@@ -63,8 +63,10 @@ export function showPreview(answers, batch, endpoint) {
     const group = rows.slice(page * batchSize, (page + 1) * batchSize)
     const ips = group.map(row => row.ip)
     const url = new URL(endpoint)
-    if (!batch) url.searchParams.set("ip", ips[0])
-    let command = "curl -sS " + quote(url.href)
+    // Keep the query form for custom endpoints mounted below the root.
+    const direct = !batch && /^https?:\/\/[a-z0-9.:-]+\/$/i.test(url.href) && /^[a-f0-9:.]+$/i.test(ips[0])
+    if (!batch && !direct) url.searchParams.set("ip", ips[0])
+    let command = "curl -sS " + (direct ? url.href + "ip=" + ips[0] : quote(url.href))
     if (batch) command += " -H 'Content-Type: application/json' -d " + quote(JSON.stringify({ips}))
     const json = JSON.stringify(batch ? {results: group} : group[0], null, 2)
 

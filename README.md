@@ -10,7 +10,7 @@
 
 每次打开页面时，浏览器向 [查询接口](https://ipset.9farm.com/) 发送一次不带参数的请求，将当前公网 IP 加到「试一试」末尾。点击它可直接查询，批量模式下会追加到列表末尾。没有保存记录时，页面还会自动填入该地址并显示归属。使用代理或 VPN 时，看到的可能是出口地址。自动查询不加载地址索引，也不会覆盖手动输入。单查和批量输入为空时，查询按钮变灰并禁用。
 
-首次手动查询有效地址时并行下载对应地址族的国家、ASN 索引和共享的厂商索引。**索引尚未就绪时，页面也会将有效 IP 发给 [Worker](https://ipset.9farm.com/?ip=8.8.8.8)**，优先显示先成功的结果。索引下载完成后，同一页面内该地址族的查询都在本地完成。
+首次手动查询有效地址时并行下载对应地址族的国家、ASN 索引和共享的厂商索引。**索引尚未就绪时，页面也会将有效 IP 发给 [Worker](https://ipset.9farm.com/ip=8.8.8.8)**，优先显示先成功的结果。索引下载完成后，同一页面内该地址族的查询都在本地完成。
 
 登记地可能与实际使用地不同，尤其是跨国运营商、云服务和 Anycast 地址。详见 [RIR 统计格式](https://www.apnic.net/about-apnic/corporate-documents/documents/resource-guidelines/rir-statistics-exchange-format/)。
 
@@ -53,13 +53,17 @@ git -C ipset-data pull --rebase
 
 ## Worker API
 
-[在线示例](https://ipset.9farm.com/?ip=8.8.8.8)
+[在线示例](https://ipset.9farm.com/ip=8.8.8.8)
 
 浏览器可直接打开[在线查询页](https://zhengkai.github.io/ipset/)。为兼容旧链接，`GET` 和 `HEAD` 访问 `/web` 或 `/web/` 会收到 302 跳转，查询参数不会转发。
 
+单查可用 `GET /ip=<地址>`，与 `GET /?ip=<地址>` 等价。IPv6 地址直接写在路径中，无需方括号。在 Bash 和 zsh 中，前两条命令无需引号。带 `?` 或 `&` 时请给 URL 加引号。
+
 ```bash
+curl https://ipset.9farm.com/ip=8.8.8.8
+curl https://ipset.9farm.com/ip=2001:4860:4860::8888
+
 base=https://ipset.9farm.com
-curl "$base/?ip=8.8.8.8"
 curl "$base/?ip=2001:4860:4860::8888&format=text"
 curl "$base/"
 curl "$base/" -H 'Content-Type: application/json' -d '{"ips":["8.8.8.8","18.192.0.1"]}'
@@ -72,7 +76,7 @@ curl "$base/" -H 'Content-Type: application/json' -d '{"ips":["8.8.8.8","18.192.
 ```
 
 - GET 默认返回 JSON，`country` 始终在顶层，不包含本地化名称。`format=text` 只返回两位代码。
-- POST 接收 1 至 100 个地址的 JSON 对象，正文最多 8 KiB。按输入顺序返回 `{"results":[...]}`，每项与 GET 的 JSON 一致。任一地址无效会拒绝整批请求。
+- `POST /` 接收 1 至 100 个地址的 JSON 对象，正文最多 8 KiB。按输入顺序返回 `{"results":[...]}`，每项与 GET 的 JSON 一致。任一地址无效会拒绝整批请求。
 - 省略 `ip` 时，用 Cloudflare 提供的 `CF-Connecting-IP` 查询同一份登记库。IPv4 映射地址按 IPv4 查询。
 - 未知地址返回 HTTP 200 和 `XX`。无效或重复的 IP 参数、非法格式返回 HTTP 400。
 - 允许跨域读取。服务不需要 KV、D1 或 R2。公开接口会消耗账号的 [Workers 请求额度](https://developers.cloudflare.com/workers/platform/limits/)，批量任务推荐在浏览器本地执行。
@@ -119,7 +123,7 @@ ASN 与国家和厂商独立匹配，未标记厂商也可有 ASN。运营商的
 
 仅当 `country` 为 `CN` 且最长匹配路由的来源明确时，查询结果才附加 `isp`。它可以与云厂商字段共存。`isp.id` 对应 [下载区](https://zhengkai.github.io/ipset/#china-networks) 的 `providers/<id>.txt`，`isp.name` 返回中文简称。
 
-[教育网示例](https://ipset.9farm.com/?ip=101.6.6.6)
+[教育网示例](https://ipset.9farm.com/ip=101.6.6.6)
 
 ```json
 {"ip":"101.6.6.6","country":"CN","asn":{"number":4538,"name":"China Education and Research Network Center"},"isp":{"id":"cernet","name":"教育网"}}
